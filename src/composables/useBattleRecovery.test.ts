@@ -1,0 +1,24 @@
+import { effectScope, nextTick, ref } from "vue";
+import { useBattleRecovery } from "./useBattleRecovery";
+import type { BattleRecoveryState } from "@/shared/types/battleRecord";
+const settle = async () => { await nextTick(); await Promise.resolve(); await nextTick(); };
+test("切换账号及撤权丢弃旧响应，能力失败不允许写开关，卸载不回写", async () => {
+  const account = ref("A"), allowed = ref(true);
+  const recovery = jest.fn<Promise<BattleRecoveryState>, [string]>().mockResolvedValue({ enabled: false, recoveries: [] });
+  const setRecovery = jest.fn<Promise<boolean>, [string, boolean]>().mockResolvedValue(true);
+  const scope = effectScope();
+  const state = scope.run(() => useBattleRecovery({ recovery, setRecovery }, account, allowed))!;
+  await state.setEnabled(true); expect(setRecovery).not.toHaveBeenCalled();
+  await settle(); expect(state.ready.value).toBe(true);
+  let resolve!: (value: BattleRecoveryState) => void;
+  recovery.mockReturnValueOnce(new Promise((yes) => { resolve = yes; }));
+  const old = state.reload(); account.value = "B"; await settle();
+  resolve({ enabled: true, recoveries: [] }); await old;
+  expect(state.enabled.value).toBe(false);
+  await state.setEnabled(true); expect(setRecovery).toHaveBeenLastCalledWith("B", true);
+  recovery.mockRejectedValueOnce(new Error("未启用能力")); await state.reload();
+  await state.setEnabled(true); expect(setRecovery).toHaveBeenCalledTimes(1);
+  allowed.value = false; expect(state.enabled.value).toBe(false); expect(state.rows.value).toEqual([]);
+  const count = recovery.mock.calls.length; account.value = "C"; await settle(); expect(recovery).toHaveBeenCalledTimes(count);
+  scope.stop();
+});

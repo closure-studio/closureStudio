@@ -10,4 +10,6 @@ export interface BattleTask {
   stage_id: string;
   mode: BattleTaskMode;
   uuid?: string;
+  replay_hash?: string;
+  adoption_id?: string;
 }
