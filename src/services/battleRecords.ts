@@ -1,4 +1,10 @@
-import type { ApiGameChar, ApiGameCharTemplate, ApiGameCharModule, ApiGameDetail } from "@/shared/types/api";
+import type {
+  ApiGameChar,
+  ApiGameConfig,
+  ApiGameDetail,
+  ApiGameLogs,
+} from "@/shared/types/api";
+import type { BattleTask } from "@/shared/types/battle";
 import type { RequestResult } from "@/shared/types/service";
 import type {
   BattleRecord,
@@ -6,17 +12,16 @@ import type {
   BattleRecordMetadata,
   BattleRecordQuery,
   BattleRecordTab,
-  BattleRecordAdoption,
-  BattleRecordContributor,
-  BattleRecordScan,
-  BattleRecoveryState,
 } from "@/shared/types/battleRecord";
-import { ADOPTION_CAPABILITY, ADOPTION_STATES, ADOPTION_REASON_LABELS } from "@/shared/types/battleRecord";
 
 interface BattleRecordsTransport {
   get<T>(url: string): Promise<RequestResult<T>>;
   post<T>(url: string, body?: unknown): Promise<RequestResult<T>>;
   fetchGameDetails(account: string): Promise<RequestResult<ApiGameDetail>>;
+  doUpdateGameConf(
+    account: string,
+    config: ApiGameConfig,
+  ): Promise<RequestResult<void>>;
 }
 
 export const BATTLE_RECORD_PAGE_SIZE = 20;
@@ -26,24 +31,6 @@ const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const integer = (value: unknown): value is number =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-
-function modulesOf(value: unknown): Record<string, ApiGameCharModule | null> | null {
-  if (!object(value)) return null;
-  return Object.fromEntries(Object.entries(value).map(([id, item]) => [id,
-    object(item) && typeof item.locked === "boolean" && integer(item.level)
-      ? { locked: item.locked, level: item.level } : null,
-  ]));
-}
-
-function templatesOf(value: unknown): Record<string, ApiGameCharTemplate | null> | null {
-  if (!object(value)) return null;
-  return Object.fromEntries(Object.entries(value).map(([id, item]) => {
-    if (!object(item)) return [id, null];
-    const skills = Array.isArray(item.skills) && item.skills.every((skill) => object(skill) && typeof skill.skillId === "string" && typeof skill.unlock === "boolean" && integer(skill.specializeLevel))
-      ? item.skills as ApiGameChar["skills"] : null;
-    return [id, { skills, modules: modulesOf(item.modules) }];
-  }));
-}
 
 function isMember(value: unknown): value is BattleRecordMember {
   if (!object(value)) return false;
@@ -105,26 +92,6 @@ function isRecord(value: unknown, tab: BattleRecordTab): value is BattleRecord {
   );
 }
 
-function isAdoption(value: unknown): value is BattleRecordAdoption {
-  return object(value) &&
-    ["adoption_id", "request_id", "account", "stage_id"].every((key) => typeof value[key] === "string" && !!value[key]) &&
-    validHash(value.replay_hash) && typeof value.status === "string" &&
-    ADOPTION_STATES.some((status) => status === value.status) &&
-    typeof value.game_settled === "boolean" && integer(value.created_at) && integer(value.updated_at) &&
-    (value.reason === undefined || typeof value.reason === "string") &&
-    (value.result_replay_hash === undefined || validHash(value.result_replay_hash));
-}
-
-function adoptionData(response: RequestResult<unknown>): Record<string, unknown> {
-  if (response?.code !== 1) {
-    const reason = object(response?.data) ? response.data.reason : undefined;
-    throw new Error(typeof reason === "string" && ADOPTION_REASON_LABELS[reason] || response?.message || "采用请求失败，请稍后重试");
-  }
-  if (!object(response.data) || response.data.capability !== ADOPTION_CAPABILITY)
-    throw new Error("后端尚未启用安全采用能力，暂不可采用或取消");
-  return response.data;
-}
-
 function dataOf<T>(response: RequestResult<T>): T {
   if (!response || response.code !== 1)
     throw new Error(response?.message || "请求失败，请稍后重试");
@@ -154,60 +121,90 @@ export class BattleRecordsApi {
     return data;
   }
 
-  async scanPublished(stage: string, cursor: string): Promise<BattleRecordScan> {
-    if (!stage.trim() || cursor.length > 1024) throw new Error("请选择关卡或重新扫描");
-    const params = new URLSearchParams({ stage_id: stage, cursor, limit: "100" });
-    const data: unknown = dataOf(await this.client.get<unknown>(`/battleRecords/published/scan?${params}`));
-    if (!object(data) || data.capability !== "battle-record-discovery-v1") throw new Error("后端尚未启用稳定扫描，不能进行跨页推荐");
-    if (!Array.isArray(data.records) || !data.records.every((row) => isRecord(row, "published")) || typeof data.next_cursor !== "string" || data.next_cursor.length > 1024) throw new Error("扫描结果格式异常");
-    return { records: data.records, next_cursor: data.next_cursor } as BattleRecordScan;
+  async tasks(account: string): Promise<BattleTask[]> {
+    if (!account.trim()) throw new Error("请先选择托管账号");
+    const details = dataOf(await this.client.fetchGameDetails(account));
+    const tasks: unknown = details?.config?.battle_tasks;
+    if (
+      !Array.isArray(tasks) ||
+      !tasks.every(
+        (task): task is BattleTask =>
+          object(task) &&
+          typeof task.stage_id === "string" &&
+          !!task.stage_id.trim() &&
+          ((task.mode === "LOOP" && task.replay_hash === undefined) ||
+            (task.mode === "ADOPT" &&
+              typeof task.replay_hash === "string" &&
+              /^[a-f0-9]{64}$/.test(task.replay_hash))),
+      )
+    )
+      throw new Error(
+        "账号任务信息尚不可用或格式异常，请刷新后核对，未保存任何改动",
+      );
+    return tasks;
   }
 
-  async contributors(page: number): Promise<BattleRecordContributor[]> {
-    if (!Number.isInteger(page) || page < 1 || page > 1000000) throw new Error("贡献榜页码无效");
-    const data: unknown = dataOf(await this.client.get<unknown>(`/battleRecords/contributors?page=${page}&limit=${BATTLE_RECORD_PAGE_SIZE}`));
-    if (!Array.isArray(data) || !data.every((row) => object(row) && integer(row.rank) && row.rank > 0 && integer(row.original_count) && row.original_count > 0 && typeof row.nickname === "string" && object(row.avatar))) throw new Error("贡献榜格式异常");
-    return data.map((row) => ({ rank: row.rank, nickname: row.nickname, avatar: row.avatar, original_count: row.original_count }));
+  async logs(account: string, before = 0): Promise<ApiGameLogs> {
+    if (!account.trim() || !integer(before))
+      throw new Error("账号或日志游标无效");
+    const data: unknown = dataOf(
+      await this.client.get<unknown>(
+        `/game/log/${encodeURIComponent(account)}/${before}`,
+      ),
+    );
+    if (
+      !object(data) ||
+      typeof data.hasMore !== "boolean" ||
+      !Array.isArray(data.logs) ||
+      !data.logs.every(
+        (log) =>
+          object(log) &&
+          integer(log.id) &&
+          log.id > 0 &&
+          integer(log.ts) &&
+          typeof log.content === "string" &&
+          typeof log.name === "string" &&
+          integer(log.logLevel),
+      )
+    )
+      throw new Error("账号日志格式异常，请稍后重试");
+    return { logs: data.logs, hasMore: data.hasMore };
   }
 
-  async recovery(account: string): Promise<BattleRecoveryState> {
-    if (!account.trim()) throw new Error("请选择账号");
-    const data: unknown = dataOf(await this.client.get<unknown>(`/battleRecordRecovery/?${new URLSearchParams({ account })}`));
-    if (!object(data) || data.capability !== "battle-recovery-v1") throw new Error("后端尚未启用安全换源能力");
-    if (typeof data.enabled !== "boolean" || !Array.isArray(data.recoveries) || !data.recoveries.every((row) => object(row) && typeof row.id === "string" && typeof row.stage_id === "string" && validHash(row.replay_hash) && typeof row.reason === "string" && integer(row.created_at) && (row.adoption_id === undefined || typeof row.adoption_id === "string") && (row.status === "stopped" || ADOPTION_STATES.some((status) => status === row.status)))) throw new Error("恢复记录格式异常");
-    return { enabled: data.enabled, recoveries: data.recoveries.map((row) => ({ id: row.id, stage_id: row.stage_id, replay_hash: row.replay_hash, reason: row.reason, created_at: row.created_at, status: row.status, ...(row.adoption_id ? { adoption_id: row.adoption_id } : {}) })) };
-  }
-
-  async setRecovery(account: string, enabled: boolean): Promise<boolean> {
-    if (!account.trim() || typeof enabled !== "boolean") throw new Error("请选择账号和有效开关");
-    const data: unknown = dataOf(await this.client.post<unknown>("/battleRecordRecovery/", { account, enabled }));
-    if (!object(data) || data.capability !== "battle-recovery-v1") throw new Error("后端尚未启用安全换源能力");
-    if (typeof data.enabled !== "boolean" || data.enabled !== enabled) throw new Error("恢复开关结果格式异常，请刷新核对");
-    return data.enabled;
-  }
-
-  async listAdoptions(account: string, page: number): Promise<BattleRecordAdoption[]> {
-    if (!account.trim() || !Number.isInteger(page) || page < 1 || page > 1000000)
-      throw new Error("请选择账号和有效页码");
-    const params = new URLSearchParams({ account, page: String(page), limit: String(BATTLE_RECORD_PAGE_SIZE) });
-    const data = adoptionData(await this.client.get<unknown>(`/battleRecordAdoptions?${params}`));
-    if (!Array.isArray(data.adoptions) || !data.adoptions.every((row) => isAdoption(row) && row.account === account))
-      throw new Error("采用记录格式异常，请联系管理员");
-    return data.adoptions;
-  }
-
-  async adopt(hash: string, account: string, requestID: string): Promise<BattleRecordAdoption> {
-    if (!validHash(hash) || !account.trim() || !/^[A-Za-z0-9_-]{1,128}$/.test(requestID))
-      throw new Error("录像、目标账号或采用请求标识无效");
-    const data = adoptionData(await this.client.post<unknown>(`/battleRecords/${hash.toLowerCase()}/adopt`, { account, request_id: requestID }));
-    if (!isAdoption(data.adoption) || data.adoption.account !== account || data.adoption.replay_hash !== hash.toLowerCase())
-      throw new Error("采用结果格式异常，请刷新记录核对；重试将沿用原请求");
-    return data.adoption;
-  }
-
-  async cancelAdoption(id: string, account: string): Promise<void> {
-    if (!id || !account.trim()) throw new Error("采用标识或账号无效");
-    adoptionData(await this.client.post<unknown>(`/battleRecordAdoptions/${encodeURIComponent(id)}/cancel`, { account }));
+  async adopt(hash: string, account: string, stage: string): Promise<boolean> {
+    if (!validHash(hash) || !account.trim() || !stage.trim())
+      throw new Error("录像、关卡或目标账号无效");
+    const tasks = await this.tasks(account);
+    const replayHash = hash.toLowerCase();
+    if (
+      tasks.some(
+        (task) =>
+          task.mode === "ADOPT" &&
+          task.stage_id === stage &&
+          task.replay_hash === replayHash,
+      )
+    )
+      return false;
+    let response: RequestResult<void>;
+    try {
+      // The API replaces the full queue; read it at confirmation time, not from the page cache.
+      response = await this.client.doUpdateGameConf(account, {
+        battle_tasks: [
+          ...tasks,
+          { stage_id: stage, mode: "ADOPT", replay_hash: replayHash },
+        ],
+      });
+    } catch {
+      throw new Error(
+        "请求结果未确认，请先核对账号任务或日志，不要直接重复采用",
+      );
+    }
+    if (response?.code === 0) dataOf(response);
+    if (response?.code !== 1)
+      throw new Error(
+        "请求结果未确认，请先核对账号任务或日志，不要直接重复采用",
+      );
+    return true;
   }
 
   async box(account: string): Promise<ApiGameChar[]> {
@@ -237,13 +234,7 @@ export class BattleRecordsApi {
     ) {
       throw new Error("账号干员信息格式异常");
     }
-    return values.map((value) => {
-      const result = { ...value };
-      if (value.mainSkillLvl !== undefined && (!integer(value.mainSkillLvl) || value.mainSkillLvl < 1 || value.mainSkillLvl > 7)) delete result.mainSkillLvl;
-      if (value.modules !== undefined) result.modules = modulesOf(value.modules);
-      if (value.templates !== undefined) result.templates = templatesOf(value.templates);
-      return result;
-    });
+    return values;
   }
 
   private async mutate(

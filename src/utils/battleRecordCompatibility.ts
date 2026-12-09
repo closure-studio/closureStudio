@@ -2,7 +2,7 @@ import type { ApiGameChar } from "@/shared/types/api";
 import type { BattleRecordMember } from "@/shared/types/battleRecord";
 
 export interface BattleRecordComparison {
-  status: "compatible" | "insufficient" | "unknown";
+  status: "insufficient" | "unknown";
   shortages: string[];
   unknowns: string[];
 }
@@ -39,45 +39,21 @@ export function compareBattleRecord(
     }
     if (own.potentialRank < member.potential_rank)
       shortages.push(`${name}：潜能低于来源`);
-    let skills: ApiGameChar["skills"] | null = own.skills;
-    let modules = own.modules;
-    const targetTemplate = member.tmpl_id === own.charId && !own.currentTmpl ? "" : member.tmpl_id;
+    const targetTemplate =
+      member.tmpl_id === own.charId && !own.currentTmpl ? "" : member.tmpl_id;
     if (targetTemplate !== (own.currentTmpl || "")) {
-      const form = targetTemplate && own.templates?.[targetTemplate];
-      if (targetTemplate && own.templates && !(targetTemplate in own.templates)) {
-        shortages.push(`${name}：来源模板未解锁`);
-        continue;
-      }
-      if (!form) {
-        unknowns.push(`${name}：非当前模板，解锁与技能信息待确认`);
-        continue;
-      }
-      skills = form.skills;
-      modules = form.modules;
+      unknowns.push(`${name}：非当前模板，解锁与技能信息待确认`);
+    } else if (member.skill_id) {
+      const skill = own.skills.find((item) => item.skillId === member.skill_id);
+      if (!skill?.unlock) shortages.push(`${name}：来源技能未解锁`);
+      else if (skill.specializeLevel < Math.max(0, member.skill_level - 7))
+        shortages.push(`${name}：技能专精低于来源`);
+      unknowns.push(`${name}：基础技能等级未提供`);
     }
-    if (member.skill_id) {
-      const skill = skills?.find((item) => item?.skillId === member.skill_id);
-      if (!skills) unknowns.push(`${name}：技能信息待确认`);
-      else if (!skill?.unlock) shortages.push(`${name}：来源技能未解锁`);
-      else {
-        if (skill.specializeLevel < Math.max(0, member.skill_level - 7))
-          shortages.push(`${name}：技能专精低于来源`);
-        if (!Number.isSafeInteger(own.mainSkillLvl) || !own.mainSkillLvl || own.mainSkillLvl < 1 || own.mainSkillLvl > 7)
-          unknowns.push(`${name}：基础技能等级未提供`);
-        else if (own.mainSkillLvl + skill.specializeLevel < member.skill_level && skill.specializeLevel >= Math.max(0, member.skill_level - 7))
-          shortages.push(`${name}：技能等级低于来源`);
-      }
-    }
-    if (member.uniequip_id) {
-      const module = modules?.[member.uniequip_id];
-      if (!modules || (member.uniequip_id in modules && !module))
-        unknowns.push(`${name}：模组与等级未提供`);
-      else if (!module || module.locked || module.level < member.uniequip_level)
-        shortages.push(`${name}：来源模组未解锁或等级不足`);
-    }
+    if (member.uniequip_id) unknowns.push(`${name}：模组与等级未提供`);
   }
   return {
-    status: shortages.length ? "insufficient" : unknowns.length ? "unknown" : "compatible",
+    status: shortages.length ? "insufficient" : "unknown",
     shortages,
     unknowns,
   };

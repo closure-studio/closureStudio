@@ -119,7 +119,6 @@ export interface ApiGameConfig {
   /** 自动登录恢复截止时间（Unix 秒）。传 0 关闭；不传则保留原值。 */
   auto_login_until?: number;
   battle_tasks?: BattleTask[];
-  battle_tasks_revision?: string;
   enable_building_arrange?: boolean;
   enable_workshop?: boolean;
   is_auto_battle?: boolean;
@@ -266,8 +265,6 @@ export interface ApiGameGameConfig {
   /** 自动登录恢复截止时间（Unix 秒），未开启为 null。 */
   auto_login_until: number | null;
   battle_tasks: BattleTask[];
-  battle_tasks_revision?: string;
-  battle_tasks_capability?: string;
   current_map: string;
   enable_building_arrange: boolean;
   enable_workshop: boolean;
@@ -293,24 +290,12 @@ export interface ApiGameSSR {
   createdAt: number;
 }
 
-export interface ApiGameCharModule {
-  locked: boolean;
-  level: number;
-}
-export interface ApiGameCharTemplate {
-  skills: ApiGameChar["skills"] | null;
-  modules?: Record<string, ApiGameCharModule | null> | null;
-}
-
 export interface ApiGameChar {
   charId: string; // 干员ID，如 "char_003_kalts"
   level: number; // 等级
   evolvePhase: number; // 精英化阶段 (0/1/2)
   potentialRank: number; // 潜能等级 (0-5)
   currentTmpl?: string;
-  mainSkillLvl?: number;
-  modules?: Record<string, ApiGameCharModule | null> | null;
-  templates?: Record<string, ApiGameCharTemplate | null> | null;
   skills: {
     skillId: string;
     unlock: boolean;

@@ -11,5 +11,4 @@ export interface BattleTask {
   mode: BattleTaskMode;
   uuid?: string;
   replay_hash?: string;
-  adoption_id?: string;
 }

@@ -95,13 +95,6 @@
       @updateSlot="config.accelerate_slot = $event"
     />
     <div class="divider h-2 my-2">作战地图</div>
-    <p v-if="!queueWritable" class="mb-2 text-sm text-warning">
-      后端尚未提供安全队列版本，暂不能修改地图；其他设置仍可保存。
-    </p>
-    <p v-if="queueError" role="alert" class="mb-2 break-words text-sm text-warning">{{ queueError }}</p>
-    <button type="button" class="btn btn-outline btn-info btn-sm min-h-11 mb-2" :disabled="isLoading" @click="reloadQueue">
-      重新加载作战队列（放弃地图草稿）
-    </button>
     <input
       v-model="stageKeyWord"
       class="input input-sm w-full text-center"
@@ -113,14 +106,12 @@
         <button
           v-if="!battleMaps.includes(String(key))"
           class="btn btn-outline btn-warning btn-xs m-1 border-dashed opacity-60"
-          :disabled="!queueWritable || isLoading"
           @click="addStageToConfig(String(key))"
         >
           {{ stage.code }} {{ stage.name }}
         </button>
       </template>
       <button
-        :disabled="!queueWritable || isLoading"
         @click="removeBattleMap(battleMap)"
         v-for="battleMap in battleMaps"
         :key="battleMap"
@@ -160,7 +151,7 @@ import {
   addLoopBattleTask,
   cloneBattleTasks,
   getLoopBattleTasks,
-  prepareBattleTasksPatch,
+  prepareBattleTasksForSubmit,
   removeLoopBattleTask,
 } from "@/utils/battleTasks";
 
@@ -185,61 +176,22 @@ const config = ref<ApiGameGameConfig>(
   cloneConfig(props.gameConfig ?? gamesStore.findGame(props.account)?.game_config)
 );
 
+const savedQueue = ref(JSON.stringify(prepareBattleTasksForSubmit(config.value.battle_tasks)));
 const { isLoading } = useLoading();
 const stageKeyWord = ref("");
 const battleMaps = computed(() =>
   getLoopBattleTasks(config.value.battle_tasks).map((task) => task.stage_id)
 );
 
-const dirty = ref(false);
-const queueError = ref("");
-const queueWritable = computed(() => !!prepareBattleTasksPatch(config.value).battle_tasks_revision);
-let editVersion = 0;
-let accountVersion = 0;
-let disposed = false;
-watch(config, () => { dirty.value = true; editVersion++; }, { deep: true, flush: "sync" });
 watch(
-  () => [props.account, props.gameConfig] as const,
-  ([account, gameConfig], [previousAccount]) => {
-    if (account !== previousAccount) {
-      accountVersion++;
-      isLoading.value = false;
-      queueError.value = "";
-      config.value = cloneConfig(gameConfig ?? gamesStore.findGame(account)?.game_config);
-      dirty.value = false;
-      return;
+  () => props.gameConfig,
+  (gameConfig) => {
+    if (gameConfig) {
+      config.value = cloneConfig(gameConfig);
+      savedQueue.value = JSON.stringify(prepareBattleTasksForSubmit(config.value.battle_tasks));
     }
-    if (!gameConfig) return;
-    if (dirty.value) {
-      if (gameConfig.battle_tasks_revision !== config.value.battle_tasks_revision)
-        queueError.value = "任务列表已变化，当前设置草稿已保留。请重新加载作战队列后复核。";
-      return;
-    }
-    config.value = cloneConfig(gameConfig);
-    dirty.value = false;
   }
 );
-
-async function reloadQueue() {
-  if (isLoading.value) return;
-  const account = props.account;
-  const version = accountVersion;
-  const isCurrent = () => !disposed && version === accountVersion && account === props.account;
-  isLoading.value = true;
-  try {
-    const result = await apiClient.fetchGameDetails(account);
-    if (!isCurrent()) return;
-    if (result.code !== API_RESPONSE_CODE.SUCCESS || !result.data?.config)
-      throw new Error(result.message || "作战队列加载失败");
-    const latest = result.data.config;
-    config.value.battle_tasks = cloneBattleTasks(latest.battle_tasks);
-    config.value.battle_tasks_revision = latest.battle_tasks_revision;
-    config.value.battle_tasks_capability = latest.battle_tasks_capability;
-    queueError.value = "作战队列已重新加载，其他设置草稿未改动，请复核后递交。";
-  } catch (cause) {
-    if (isCurrent()) queueError.value = cause instanceof Error ? cause.message : "作战队列加载失败，草稿已保留";
-  } finally { if (isCurrent()) isLoading.value = false; }
-}
 
 const addStageToConfig = (stageCode: string) => {
   config.value.battle_tasks = addLoopBattleTask(config.value.battle_tasks, stageCode);
@@ -276,7 +228,6 @@ onMounted(() => {
   window.addEventListener("focus", refreshAutoLoginClock);
 });
 onUnmounted(() => {
-  disposed = true;
   clearInterval(clock);
   window.removeEventListener("focus", refreshAutoLoginClock);
 });
@@ -345,8 +296,11 @@ const onSubmit = async () => {
     setMsg("招募卷保留不能小于0", Type.Warning);
     return;
   }
+  const queue = prepareBattleTasksForSubmit(config.value.battle_tasks);
+  const queueSnapshot = JSON.stringify(queue);
   const payload: ApiGameConfig = {
-    ...prepareBattleTasksPatch(config.value),
+    // Omit untouched queues: an adoption may have appended tasks since this form loaded.
+    ...(queueSnapshot !== savedQueue.value ? { battle_tasks: queue } : {}),
     keeping_ap: config.value.keeping_ap,
     recruit_reserve: config.value.recruit_reserve,
     recruit_ignore_robot: config.value.recruit_ignore_robot,
@@ -356,41 +310,16 @@ const onSubmit = async () => {
     accelerate_slot: config.value.accelerate_slot,
   };
   const account = props.account;
-  const version = accountVersion;
-  const submittedEditVersion = editVersion;
-  const isCurrent = () => !disposed && version === accountVersion && account === props.account;
   isLoading.value = true;
   try {
     const result = await apiClient.doUpdateGameConf(account, payload);
-    if (!isCurrent()) return;
-    if (result.code !== API_RESPONSE_CODE.SUCCESS) {
-      queueError.value = result.message === "queue_conflict"
-        ? "任务列表已变化，保存未生效，当前草稿已保留。请重新加载作战队列后复核。"
-        : result.message || "设置保存失败，草稿已保留";
-      setMsg(queueError.value, Type.Error);
-      return;
-    }
-    queueError.value = "";
-    setMsg(result.message, Type.Success);
-    // Refresh only the saved revision, never replace a draft with a stale queue.
-    if (payload.battle_tasks) {
-      try {
-        const latest = await apiClient.fetchGameDetails(account);
-        if (!isCurrent()) return;
-        if (latest.code === API_RESPONSE_CODE.SUCCESS && latest.data?.config &&
-            JSON.stringify(prepareBattleTasksPatch(latest.data.config).battle_tasks) === JSON.stringify(payload.battle_tasks)) {
-          const editedSinceSubmit = editVersion !== submittedEditVersion;
-          config.value.battle_tasks_revision = latest.data.config.battle_tasks_revision;
-          dirty.value = editedSinceSubmit;
-        } else queueError.value = "保存已生效，但队列随后发生变化；再次编辑地图前请重新加载作战队列。";
-      } catch {
-        if (isCurrent()) queueError.value = "保存已生效，但最新队列读取失败；再次编辑地图前请重新加载作战队列。";
-      }
-    } else dirty.value = editVersion !== submittedEditVersion;
+    if (result.code === API_RESPONSE_CODE.SUCCESS && account === props.account && payload.battle_tasks)
+      savedQueue.value = queueSnapshot;
+    setMsg(result.message, result.code === API_RESPONSE_CODE.SUCCESS ? Type.Success : Type.Error);
   } catch (error) {
-    if (isCurrent()) setMsg(String(error), Type.Error);
+    setMsg(String(error), Type.Error);
   } finally {
-    if (isCurrent()) isLoading.value = false;
+    isLoading.value = false;
   }
 };
 </script>

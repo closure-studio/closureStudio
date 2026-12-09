@@ -4,7 +4,6 @@ import {
   cloneBattleTasks,
   getLoopBattleTasks,
   prepareBattleTasksForSubmit,
-  prepareBattleTasksPatch,
   removeLoopBattleTask,
 } from "./battleTasks";
 
@@ -27,14 +26,6 @@ const existingTasks = (): BattleTask[] => [
 ];
 
 describe("battle task helpers", () => {
-  test("旧后端不写队列；安全队列提交携带原版本且不丢采用身份", () => {
-    const tasks = [{ stage_id: "stage", mode: BATTLE_TASK_MODE.ADOPT, replay_hash: "a".repeat(64), adoption_id: "id" }];
-    expect(prepareBattleTasksPatch({ battle_tasks: tasks })).toEqual({});
-    const fields = { battle_tasks: tasks, battle_tasks_revision: "b".repeat(64), battle_tasks_capability: "battle-record-adoption-v1" };
-    expect(prepareBattleTasksPatch(fields)).toEqual({ battle_tasks: tasks, battle_tasks_revision: fields.battle_tasks_revision });
-    expect(prepareBattleTasksPatch({ ...fields, battle_tasks_revision: "bad" })).toEqual({});
-    expect(tasks[0].adoption_id).toBe("id");
-  });
   test("缺少 battle_tasks 时回退为空队列", () => {
     expect(cloneBattleTasks(undefined)).toEqual([]);
     expect(cloneBattleTasks(null)).toEqual([]);

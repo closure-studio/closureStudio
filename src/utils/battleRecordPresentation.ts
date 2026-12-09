@@ -2,21 +2,57 @@ import type { ApiGameChar } from "@/shared/types/api";
 import type { BattleRecord } from "@/shared/types/battleRecord";
 
 type Member = NonNullable<BattleRecord["squad"]>[number];
+export type BattleRecordPageOrder = "latest" | "adopters" | "successes";
 
-export function describeRecordSkill(member: Member, chars: ApiGameChar[] | null): string {
+export function sortBattleRecordPage(
+  rows: BattleRecord[],
+  order: BattleRecordPageOrder,
+): BattleRecord[] {
+  if (order === "latest") return [...rows];
+  const key = order === "adopters" ? "adopter_count" : "success_count";
+  return [...rows].sort(
+    (a, b) =>
+      b.stats[key] - a.stats[key] ||
+      (b.published_at ?? 0) - (a.published_at ?? 0) ||
+      a.replay_hash.localeCompare(b.replay_hash),
+  );
+}
+
+export function describeRecordSkill(
+  member: Member,
+  chars: ApiGameChar[] | null,
+): string {
   if (!member.skill_id) return "技能信息待确认";
   const own = chars?.find((char) => char.charId === member.char_id);
-  const template = member.tmpl_id === own?.charId && !own.currentTmpl ? "" : member.tmpl_id;
-  const skills = own && template === (own.currentTmpl || "") ? own.skills : own?.templates?.[template]?.skills;
-  const index = skills?.findIndex((skill) => skill.skillId === member.skill_id) ?? -1;
-  const skill = index >= 0 ? `${["一", "二", "三"][index] ?? index + 1}技能` : "技能序号待确认";
+  const template =
+    member.tmpl_id === own?.charId && !own.currentTmpl ? "" : member.tmpl_id;
+  const skills =
+    own && template === (own.currentTmpl || "") ? own.skills : undefined;
+  const index =
+    skills?.findIndex((skill) => skill.skillId === member.skill_id) ?? -1;
+  const skill =
+    index >= 0
+      ? `${["一", "二", "三"][index] ?? index + 1}技能`
+      : "技能序号待确认";
   const level = member.skill_level;
-  const label = !Number.isInteger(level) || level < 1 || level > 10 ? "等级待确认"
-    : level <= 7 ? `${level}级` : `7级＋专${["一", "二", "三"][level - 8]}`;
+  const label =
+    !Number.isInteger(level) || level < 1 || level > 10
+      ? "等级待确认"
+      : level <= 7
+        ? `${level}级`
+        : `7级＋专${["一", "二", "三"][level - 8]}`;
   return `${skill} · ${label}`;
 }
 
 export function describeRecordEquipment(member: Member): string {
-  return [member.tmpl_id && member.tmpl_id !== member.char_id ? "特殊形态（名称待确认）" : "",
-    member.uniequip_id ? `模组${Number.isInteger(member.uniequip_level) && member.uniequip_level > 0 ? `${member.uniequip_level}级` : "等级待确认"}（名称待确认）` : ""].filter(Boolean).join(" · ");
+  return [
+    member.tmpl_id && member.tmpl_id !== member.char_id
+      ? "特殊形态（名称待确认）"
+      : "",
+    member.uniequip_id
+      ? `模组${Number.isInteger(member.uniequip_level) && member.uniequip_level > 0 ? `${member.uniequip_level}级` : "等级待确认"}（名称待确认）`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }

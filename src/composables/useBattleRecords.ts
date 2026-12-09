@@ -11,13 +11,16 @@ import { BATTLE_RECORD_PAGE_SIZE } from "@/services/battleRecords";
 
 type RecordsApi = Pick<
   BattleRecordsApi,
-  "list" | "box" | "publish" | "unpublish" | "updateMetadata"
+  "list" | "box" | "publish" | "unpublish" | "updateMetadata" | "adopt"
 >;
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "请求失败，请稍后重试";
 
-export function useBattleRecords(api: RecordsApi) {
-  const tab = ref<BattleRecordTab>("mine");
+export function useBattleRecords(
+  api: RecordsApi,
+  initialTab: BattleRecordTab = "mine",
+) {
+  const tab = ref<BattleRecordTab>(initialTab);
   const account = ref("");
   const stage = ref("");
   const page = ref(1);
@@ -43,12 +46,16 @@ export function useBattleRecords(api: RecordsApi) {
   let disposed = false;
   let context = 0;
   let mutation = 0;
-  watch([tab, account, stage, page], () => {
-    context++;
-    notice.value = "";
-    actionError.value = "";
-    editing.value = null;
-  }, { flush: "sync" });
+  watch(
+    [tab, account, stage, page],
+    () => {
+      context++;
+      notice.value = "";
+      actionError.value = "";
+      editing.value = null;
+    },
+    { flush: "sync" },
+  );
 
   async function reload() {
     const request = ++listRequest;
@@ -124,7 +131,7 @@ export function useBattleRecords(api: RecordsApi) {
 
   async function mutate(
     operation: () => Promise<unknown>,
-    message: string,
+    message: string | (() => string),
     closeEditor = false,
   ) {
     if (busy.value || disposed) return;
@@ -136,11 +143,12 @@ export function useBattleRecords(api: RecordsApi) {
     try {
       await operation();
       if (disposed || current !== context) return;
-      notice.value = message;
+      notice.value = typeof message === "function" ? message() : message;
       if (closeEditor) editing.value = null;
       await reload();
     } catch (cause) {
-      if (!disposed && current === context) actionError.value = errorMessage(cause);
+      if (!disposed && current === context)
+        actionError.value = errorMessage(cause);
     } finally {
       if (!disposed && id === mutation) busy.value = false;
     }
@@ -172,6 +180,27 @@ export function useBattleRecords(api: RecordsApi) {
     );
   }
 
+  async function adopt(record: BattleRecord) {
+    if (!account.value) {
+      actionError.value = "请先选择自有托管账号";
+      return;
+    }
+    let appended = false;
+    await mutate(
+      async () => {
+        appended = await api.adopt(
+          record.replay_hash,
+          account.value,
+          record.stage_id,
+        );
+      },
+      () =>
+        appended
+          ? "已加入账号任务队列，尚未确认游戏执行结果"
+          : "该录像已在账号任务队列中，本次未重复添加；不代表执行成功",
+    );
+  }
+
   onScopeDispose(() => {
     disposed = true;
     listRequest++;
@@ -199,5 +228,6 @@ export function useBattleRecords(api: RecordsApi) {
     edit,
     save,
     setPublished,
+    adopt,
   };
 }

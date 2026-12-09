@@ -52,7 +52,7 @@
       {{
         comparison.status === "insufficient"
           ? `练度不足 ${comparison.shortages.length} 项`
-          : comparison.status === "unknown" ? "部分练度待确认" : "练度相符"
+          : "部分练度待确认"
       }}
     </p>
     <details class="collapse collapse-arrow mt-2">

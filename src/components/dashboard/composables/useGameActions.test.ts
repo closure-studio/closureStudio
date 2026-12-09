@@ -22,8 +22,8 @@ const game = (challenge = "one"): ApiGameGame => ({
   status: { account: "A", password: "secret", platform: 1, uuid: "uuid", code: 1, text: "", nick_name: "", level: 1,
     avatar: { type: "", id: "" }, created_at: 0, is_verify: false, ap: 0 },
   captcha_info: { created: 1, captcha_type: "", gt: "gt", challenge },
-  game_config: { account: "A", accelerate_slot: "slot_14", battle_tasks: [], current_map: "", enable_building_arrange: false, enable_workshop: false,
-    is_auto_battle: false, keeping_ap: 0, recruit_ignore_robot: false, recruit_reserve: 0, auto_login_until: null },
+  game_config: { account: "A", accelerate_slot: "slot_14", battle_tasks: [], current_map: "", enable_building_arrange: false,
+    is_auto_battle: false, keeping_ap: 0, recruit_ignore_robot: false, recruit_reserve: 0, allow_login_assist: false },
 });
 const ok = { code: 1, message: "ok", data: undefined };
 let store: ReturnType<typeof useGamesStore>;
