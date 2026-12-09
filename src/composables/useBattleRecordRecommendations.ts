@@ -35,7 +35,7 @@ export function useBattleRecordRecommendations(
         if (result.length < BATTLE_RECORD_PAGE_SIZE) break;
         if (records.size === before) throw new Error("分页结果重复，请刷新重试");
       }
-      const priority = { compatible: 0, unknown: 1, insufficient: 2 };
+      const priority = { unknown: 0, insufficient: 1 };
       rows.value = [...records.values()].map((row) => ({ row, score: priority[compareBattleRecord(row.squad, roster).status] }))
         .sort((a, b) => a.score - b.score || (b.row.published_at ?? 0) - (a.row.published_at ?? 0) || a.row.replay_hash.localeCompare(b.row.replay_hash))
         .map(({ row }) => row);

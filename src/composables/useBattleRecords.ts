@@ -45,7 +45,6 @@ export function useBattleRecords(
   let boxRequest = 0;
   let disposed = false;
   let context = 0;
-  let mutation = 0;
   watch(
     [tab, account, stage, page],
     () => {
@@ -136,7 +135,6 @@ export function useBattleRecords(
   ) {
     if (busy.value || disposed) return;
     const current = context;
-    const id = ++mutation;
     busy.value = true;
     actionError.value = "";
     notice.value = "";
@@ -150,7 +148,7 @@ export function useBattleRecords(
       if (!disposed && current === context)
         actionError.value = errorMessage(cause);
     } finally {
-      if (!disposed && id === mutation) busy.value = false;
+      if (!disposed) busy.value = false;
     }
   }
 
