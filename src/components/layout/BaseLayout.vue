@@ -55,7 +55,7 @@ interface NavItem {
 }
 
 const navItems = computed(() => {
-  const items: NavItem[] = [ROUTES.HOME, ROUTES.DASHBOARD, ROUTES.PROFILE];
+  const items: NavItem[] = [ROUTES.HOME, ROUTES.DASHBOARD, ROUTES.BATTLE_RECORDS, ROUTES.PROFILE];
   if (canAccessSystemAdmin(user.info.permission)) {
     items.push(ROUTES.ADMIN);
   }
