@@ -176,6 +176,7 @@ const config = ref<ApiGameGameConfig>(
   cloneConfig(props.gameConfig ?? gamesStore.findGame(props.account)?.game_config)
 );
 
+const savedQueue = ref(JSON.stringify(prepareBattleTasksForSubmit(config.value.battle_tasks)));
 const { isLoading } = useLoading();
 const stageKeyWord = ref("");
 const battleMaps = computed(() =>
@@ -185,7 +186,10 @@ const battleMaps = computed(() =>
 watch(
   () => props.gameConfig,
   (gameConfig) => {
-    if (gameConfig) config.value = cloneConfig(gameConfig);
+    if (gameConfig) {
+      config.value = cloneConfig(gameConfig);
+      savedQueue.value = JSON.stringify(prepareBattleTasksForSubmit(config.value.battle_tasks));
+    }
   }
 );
 
@@ -292,8 +296,11 @@ const onSubmit = async () => {
     setMsg("招募卷保留不能小于0", Type.Warning);
     return;
   }
+  const queue = prepareBattleTasksForSubmit(config.value.battle_tasks);
+  const queueSnapshot = JSON.stringify(queue);
   const payload: ApiGameConfig = {
-    battle_tasks: prepareBattleTasksForSubmit(config.value.battle_tasks),
+    // Omit untouched queues: an adoption may have appended tasks since this form loaded.
+    ...(queueSnapshot !== savedQueue.value ? { battle_tasks: queue } : {}),
     keeping_ap: config.value.keeping_ap,
     recruit_reserve: config.value.recruit_reserve,
     recruit_ignore_robot: config.value.recruit_ignore_robot,
@@ -302,9 +309,12 @@ const onSubmit = async () => {
     is_auto_battle: config.value.is_auto_battle,
     accelerate_slot: config.value.accelerate_slot,
   };
+  const account = props.account;
   isLoading.value = true;
   try {
-    const result = await apiClient.doUpdateGameConf(props.account, payload);
+    const result = await apiClient.doUpdateGameConf(account, payload);
+    if (result.code === API_RESPONSE_CODE.SUCCESS && account === props.account && payload.battle_tasks)
+      savedQueue.value = queueSnapshot;
     setMsg(result.message, result.code === API_RESPONSE_CODE.SUCCESS ? Type.Success : Type.Error);
   } catch (error) {
     setMsg(String(error), Type.Error);

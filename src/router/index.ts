@@ -96,6 +96,15 @@ export const router = createRouter({
           },
         },
         {
+          path: ROUTES.BATTLE_RECORDS.path,
+          name: ROUTES.BATTLE_RECORDS.name,
+          component: () => import("../views/battle-records/BattleRecordsView.vue"),
+          beforeEnter: (to, from, next) => {
+            if (checkAuth()) next();
+            else next({ name: ROUTES.HOME.name });
+          },
+        },
+        {
           path: ROUTES.GAME_DETAIL.path,
           name: ROUTES.GAME_DETAIL.name,
           component: () => import("../views/dashboard/game/GameDetailView.vue"),

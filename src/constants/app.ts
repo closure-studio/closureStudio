@@ -3,6 +3,7 @@ const PROFILE_NETWORK_PATH = "/profile/network";
 export const ROUTES = {
   HOME: { name: "首页", path: "/" },
   DASHBOARD: { name: "托管账号", path: "/dashboard" },
+  BATTLE_RECORDS: { name: "作业中心", path: "/battle-records" },
   GAME_DETAIL: { name: "游戏详情", path: "/dashboard/game/:account" },
   PROFILE: { name: "网站设置", path: PROFILE_NETWORK_PATH },
   PROFILE_NETWORK: { name: "网络设置", path: PROFILE_NETWORK_PATH },
