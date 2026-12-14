@@ -97,6 +97,7 @@
             type="button"
             class="btn btn-outline btn-info btn-sm min-h-11 whitespace-nowrap px-1 sm:px-2"
             :disabled="busy"
+            v-if="showCollection"
             @click="$emit('collect', row)"
           >
             加入合集
@@ -147,6 +148,7 @@ const props = defineProps<{
   hideShortages: boolean;
   stageTitle: (id: string) => string;
   charTitle: (id: string) => string;
+  showCollection?: boolean;
   canAdopt: boolean;
   busy: boolean;
 }>();

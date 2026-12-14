@@ -139,7 +139,7 @@ export class BattleRecordsApi {
       )
     )
       throw new Error(
-        "账号任务信息尚不可用或格式异常，请刷新后核对，未保存任何改动",
+        "作战队列信息尚不可用或格式异常，请刷新后核对，未保存任何改动",
       );
     return tasks;
   }
@@ -196,13 +196,13 @@ export class BattleRecordsApi {
       });
     } catch {
       throw new Error(
-        "请求结果未确认，请先核对账号任务或日志，不要直接重复采用",
+        "请求结果未确认，请先核对作战队列或日志，不要直接重复采用",
       );
     }
     if (response?.code === 0) dataOf(response);
     if (response?.code !== 1)
       throw new Error(
-        "请求结果未确认，请先核对账号任务或日志，不要直接重复采用",
+        "请求结果未确认，请先核对作战队列或日志，不要直接重复采用",
       );
     return true;
   }

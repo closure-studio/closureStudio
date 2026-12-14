@@ -38,7 +38,8 @@
                 <div
                   class="w-11 rounded-full ring ring-base-content/20 ring-offset-base-100 ring-offset-2"
                 >
-                  <img :src="member.avatar" :alt="member.name" />
+                  <img v-if="member.avatar" :src="member.avatar" :alt="member.name" />
+                  <span v-else class="grid h-full place-items-center bg-info/10 font-bold text-info" aria-hidden="true">{{ member.name[0].toUpperCase() }}</span>
                 </div>
               </div>
               <div>
@@ -122,6 +123,11 @@ const opsTeamMembers = [
     avatar: "/assets/team/gk.jpg",
     name: "神算子GK",
     description: "妈耶。",
+  },
+  {
+    avatar: "",
+    name: "galact-byte",
+    description: "负责基建排班与作业中心的开发与维护。",
   },
 ];
 
