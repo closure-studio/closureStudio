@@ -1,6 +1,8 @@
 <template>
-  <div class="space-y-4">
-    <section class="s-card space-y-3" aria-label="账号任务">
+  <div
+    class="space-y-4 max-lg:[&>section]:p-3! md:max-lg:grid md:max-lg:grid-cols-2 md:max-lg:items-start md:max-lg:gap-3 md:max-lg:space-y-0"
+  >
+    <section class="s-card col-span-full space-y-3" aria-label="作战队列">
       <label class="flex max-w-md flex-col gap-1 text-sm">
         <span>托管账号</span>
         <select
@@ -30,7 +32,7 @@
       </p>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-sm text-base-content/75">
-          显示当前作战队列，顺序与托管设置一致；任务消失不代表执行成功。
+          查看托管账号待执行的录像采用和循环作战任务。顺序与托管设置一致，任务消失不代表执行成功。
         </p>
         <button
           class="btn btn-outline btn-info min-h-11"
@@ -41,10 +43,13 @@
         </button>
       </div>
     </section>
-    <section class="s-card space-y-3" aria-label="当前队列">
+    <section
+      class="s-card min-w-0 space-y-3 last:col-span-full"
+      aria-label="当前队列"
+    >
       <h2 class="text-lg font-bold">当前队列</h2>
       <p v-if="!account" role="status" class="text-sm">请先选择托管账号。</p>
-      <p v-else-if="loading" role="status" class="text-sm">正在读取账号任务…</p>
+      <p v-else-if="loading" role="status" class="text-sm">正在读取作战队列…</p>
       <p v-else-if="error" role="alert" class="text-sm text-warning">
         {{ error }}
         <button class="btn btn-ghost min-h-11" @click="reload">
@@ -90,7 +95,11 @@
         </li>
       </ol>
     </section>
-    <section v-if="account" class="s-card space-y-3" aria-label="账号日志">
+    <section
+      v-if="account"
+      class="s-card min-w-0 space-y-3"
+      aria-label="账号日志"
+    >
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-lg font-bold">账号日志</h2>
         <button
