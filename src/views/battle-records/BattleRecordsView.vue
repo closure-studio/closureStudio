@@ -59,6 +59,13 @@
           </div>
         </section>
         <template v-else-if="section === 'browse'">
+          <AnnouncementCard
+            title="📢 作业站试运营"
+            :lines="[
+              '作业站开启测试试运营，欢迎分享和采用录像。',
+              '试运营期间功能与数据可能调整，遇到问题请及时反馈。',
+            ]"
+          />
           <section
             class="record-filters space-y-2 lg:space-y-3"
             aria-label="筛选条件"
@@ -588,6 +595,7 @@ import BattleRecordCard from "@/components/battle-records/BattleRecordCard.vue";
 import BattleRecordContributors from "@/components/battle-records/BattleRecordContributors.vue";
 import BattleRecordTasks from "@/components/battle-records/BattleRecordTasks.vue";
 import BattleRecordRecommendations from "@/components/battle-records/BattleRecordRecommendations.vue";
+import AnnouncementCard from "@/shared/components/ui/AnnouncementCard.vue";
 import SideMenuLayout from "@/shared/components/ui/SideMenuLayout.vue";
 import AdaptiveDialog from "@/shared/components/overlay/AdaptiveDialog.vue";
 import BattleRecordCollection from "@/components/battle-records/BattleRecordCollection.vue";

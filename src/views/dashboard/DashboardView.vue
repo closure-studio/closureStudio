@@ -3,19 +3,13 @@
     <div
       class="w-full flex-col max-w-4xl 2xl:max-w-6xl xl:mr-auto s-margin md:!flex lg:ml-[calc((100vw-56rem)/2)] 2xl:ml-[calc((100vw-72rem)/2)]"
     >
-      <div class="bg-base-300 shadow-lg rounded-lg px-4 py-1 blog relative">
-        <div class="text-2xl md:text-4xl font-bold text-info mt-3">
-          📢 今日特价
-        </div>
-        <p
-          v-for="k in config.announcement?.split('\n') || ['可露希尔逃跑了']"
-          :key="k"
-        >
-          {{ k }}
-        </p>
+      <AnnouncementCard
+        title="📢 今日特价"
+        :lines="config.announcement?.split('\n') ?? ['可露希尔逃跑了']"
+      >
         <div class="divider mt-0">个人信息</div>
         <QQBindingStatus />
-      </div>
+      </AnnouncementCard>
       <IndexStatus />
       <div class="text-2xl font-bold">
         我的托管（{{ userGameList.length }} 已用 / {{ MAX_GAME_SLOTS }} 槽位）
@@ -49,6 +43,7 @@ import type { ApiSystemConfig, GameAccountForm } from "@/shared/types/api";
 import { MAX_GAME_SLOTS } from "@/constants/game";
 import IndexStatus from "@/components/dashboard/VersionStatus.vue";
 import GameList from "@/components/dashboard/GameList.vue";
+import AnnouncementCard from "@/shared/components/ui/AnnouncementCard.vue";
 import QQBindingStatus from "@/components/dashboard/QQBindingStatus.vue";
 import YouMayKnow from "@/components/dashboard/dialogs/YouMayKnow.vue";
 import { useLoading } from "@/shared/composables/useLoading";
