@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import ts from "typescript";
+import { compileScript, parse } from "vue/compiler-sfc";
 import type { MemberCheck } from "@/utils/battleRecordCompatibility";
 
 jest.mock("./BattleRecordOperator.vue", () => () => null);
@@ -41,10 +43,10 @@ afterAll(() => {
 // Jest only transforms TypeScript in this project.
 function loadSquad() {
   const path = require.resolve("./BattleRecordSquad.vue");
-  const compiler = jest.requireActual("@vue/vue3-jest");
-  const { code } = compiler.process(readFileSync(path, "utf8"), path, {
-    config: { rootDir: process.cwd(), globals: {} },
-  });
+  const { descriptor, errors } = parse(readFileSync(path, "utf8"), { filename: path });
+  if (errors.length) throw errors[0];
+  const { content } = compileScript(descriptor, { id: "squad", inlineTemplate: true });
+  const code = ts.transpile(content, { module: ts.ModuleKind.CommonJS, esModuleInterop: true });
   const exports = {} as typeof import("./BattleRecordSquad.vue");
   new Function("require", "exports", code)(require, exports);
   return exports.default;
