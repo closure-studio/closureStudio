@@ -6,7 +6,8 @@ test.each([
   [8, 10, { kind: "rate", value: 80 }],
   [2, 3, { kind: "rate", value: 67 }],
   [12, 10, { kind: "invalid" }],
-  [3, 0, { kind: "new" }],
+  [1, 0, { kind: "invalid" }],
+  [3, 0, { kind: "invalid" }],
 ] as const)("成功率 %i/%i → %j", (success_count, total_count, expected) => {
   expect(
     battleRecordSuccessRate({ success_count, total_count, adopter_count: 1 }),
