@@ -1,44 +1,7 @@
 <template>
-  <div
-    class="record-center mx-auto w-full max-w-7xl pb-6 max-lg:grid max-lg:grid-cols-[auto_minmax(0,1fr)] max-lg:items-center max-lg:gap-2 lg:space-y-4"
-  >
-    <h1 class="text-lg font-bold sm:text-2xl">作业中心</h1>
-    <div class="contents lg:flex lg:items-start lg:gap-4">
-      <nav
-        class="s-pro menu menu-horizontal w-full flex-nowrap rounded-box font-bold shadow-md max-lg:col-span-full max-lg:p-1 lg:menu-vertical lg:w-40 lg:shrink-0"
-        aria-label="作业中心分区"
-      >
-        <button
-          v-for="item in sections"
-          :key="item.key"
-          type="button"
-          class="flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-field px-3 py-2 hover:bg-white/5 disabled:opacity-40"
-          :class="{ 'text-info': section === item.key }"
-          :aria-pressed="section === item.key"
-          :disabled="busy"
-          @click="
-            section = item.key;
-            if (item.key === 'browse') switchList('published');
-          "
-        >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 16 16"
-            class="size-4 fill-current"
-          >
-            <path v-if="item.key === 'browse'" d="M5 3v10l8-5z" />
-            <path
-              v-else
-              d="M1 2h3v3H1zm5 0h9v3H6zM1 7h3v3H1zm5 0h9v3H6zM1 12h3v3H1zm5 0h9v3H6z"
-            />
-          </svg>
-          {{ item.label }}
-        </button>
-      </nav>
-      <div
-        class="col-span-full min-w-0 grow space-y-2 lg:space-y-3"
-        :class="{ 's-card browse-panel': section === 'browse' }"
-      >
+  <div class="record-center pb-6">
+    <SideMenuLayout :items="menu" :active-key="section" @select="selectSection">
+      <div class="space-y-2 lg:space-y-3" :class="{ 'browse-panel': section === 'browse' }">
         <BattleRecordContributors
           v-if="section === 'contributors'"
           :stage-title="stageTitle"
@@ -411,7 +374,7 @@
           </section>
         </template>
       </div>
-    </div>
+    </SideMenuLayout>
     <AdaptiveDialog v-model:open="guideOpen" title="如何获取录像？">
       <div class="space-y-3 p-4 text-sm md:p-6">
         <p>这里保存的是代理指挥记录，不是视频文件。</p>
@@ -625,6 +588,7 @@ import BattleRecordCard from "@/components/battle-records/BattleRecordCard.vue";
 import BattleRecordContributors from "@/components/battle-records/BattleRecordContributors.vue";
 import BattleRecordTasks from "@/components/battle-records/BattleRecordTasks.vue";
 import BattleRecordRecommendations from "@/components/battle-records/BattleRecordRecommendations.vue";
+import SideMenuLayout from "@/shared/components/ui/SideMenuLayout.vue";
 import AdaptiveDialog from "@/shared/components/overlay/AdaptiveDialog.vue";
 import BattleRecordCollection from "@/components/battle-records/BattleRecordCollection.vue";
 import {
@@ -661,21 +625,27 @@ const user = useUserStore();
 const canAdopt = computed(
   () => user.isLogin && canAccessSystemAdmin(user.info.permission),
 );
-const section = ref<
-  "browse" | "tasks" | "collections" | "progression" | "contributors"
->("browse");
 const showExtras = false;
-const sections = computed(() => [
-  { key: "browse" as const, label: "浏览录像" },
-  { key: "tasks" as const, label: "作战队列" },
+const sections = [
+  { key: "browse" as const, name: "浏览录像", icon: "mdi-play-box-outline" },
+  { key: "tasks" as const, name: "作战队列", icon: "mdi-format-list-bulleted" },
   ...(showExtras
     ? [
-        { key: "collections" as const, label: "作业合集" },
-        { key: "progression" as const, label: "自动推图" },
-        { key: "contributors" as const, label: "名人堂" },
+        { key: "collections" as const, name: "作业合集", icon: "mdi-folder-outline" },
+        { key: "progression" as const, name: "自动推图", icon: "mdi-map-outline" },
+        { key: "contributors" as const, name: "名人堂", icon: "mdi-trophy-outline" },
       ]
     : []),
-]);
+];
+type Section = (typeof sections)[number]["key"];
+const section = ref<Section>("browse");
+const menu = computed(() =>
+  sections.map((item) => ({ ...item, disabled: busy.value })),
+);
+function selectSection(key: Section) {
+  section.value = key;
+  if (key === "browse") switchList("published");
+}
 const collection = ref<Collection>({ name: "我的作业合集", entries: [] });
 const upcoming = computed(() => {
   if (section.value === "progression")
@@ -906,9 +876,6 @@ nav button:focus-visible {
 .record-center {
   --color-info: #fbb34e;
   --color-info-content: #261b0d;
-}
-.browse-panel {
-  padding: clamp(12px, 2vw, 28px);
 }
 .browse-panel :deep(article.s-card) {
   padding: 16px 0;
