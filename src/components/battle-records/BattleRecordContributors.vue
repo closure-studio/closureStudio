@@ -7,7 +7,7 @@
       <h2 id="battle-record-hall-title" class="text-xl font-bold">名人堂</h2>
       <p class="text-sm">感谢每一位分享作业的博士。</p>
       <p class="text-sm text-base-content/75">
-        按最新分享分页展示作业与分享者，可按当前页采用统计整理。统计属于单条录像，不是全站贡献排名，也不合并同名分享者。
+        按最新分享分页展示作业与分享者，可按当前页使用统计整理。统计属于单条录像，不是全站贡献排名，也不合并同名分享者。
       </p>
       <label class="form-control w-full">
         <span class="label-text mb-2">当前页排序</span>
@@ -17,7 +17,7 @@
           :disabled="loading"
         >
           <option value="latest">最新分享顺序</option>
-          <option value="adopters">采用账号数优先（仅当前页）</option>
+          <option value="adopters">使用账号数优先（仅当前页）</option>
           <option value="successes">已记录成功次数优先（仅当前页）</option>
         </select>
       </label>

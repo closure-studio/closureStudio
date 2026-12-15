@@ -1,15 +1,23 @@
 <template>
   <div v-if="comparison.members.length" class="flex min-w-0 items-center gap-2">
     <span
-      v-if="chars"
-      class="flex shrink-0 flex-col items-center rounded-xl bg-base-content/5 px-2 py-1 text-xs text-base-content/70"
+      v-if="chars !== null"
+      role="img"
+      class="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-bold tabular-nums"
+      :class="
+        shortages
+          ? 'bg-amber-400/15 text-amber-400'
+          : 'bg-emerald-400/15 text-emerald-400'
+      "
       :aria-label="
-        '练度已确认达标 ' + matched + ' / ' + comparison.members.length + ' 人'
+        shortages ? '练度不足或未拥有 ' + shortages + ' 人' : '练度够'
       "
     >
-      练度<strong class="text-sm tabular-nums text-base-content"
-        >{{ matched }}/{{ comparison.members.length }}</strong
-      >
+      <Icon
+        :icon="shortages ? 'mdi-alert-circle-outline' : 'mdi-check'"
+        aria-hidden="true"
+      />
+      {{ shortages ? "缺 " + shortages + " 人" : "练度够" }}
     </span>
     <ul
       class="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain p-1"
@@ -32,16 +40,19 @@
 import { computed } from "vue";
 import { Icon } from "@iconify/vue";
 import type { ApiGameChar } from "@/shared/types/api";
-import type { BattleRecordComparison } from "@/utils/battleRecordCompatibility";
+import {
+  isShortage,
+  type BattleRecordComparison,
+} from "@/utils/battleRecordCompatibility";
 import BattleRecordOperator from "./BattleRecordOperator.vue";
 
 const props = defineProps<{
   comparison: BattleRecordComparison;
   chars: ApiGameChar[] | null;
 }>();
-const matched = computed(() =>
+const shortages = computed(() =>
   props.comparison.members.reduce(
-    (n, check) => (check.status === "ok" ? n + 1 : n),
+    (n, check) => (isShortage(check) ? n + 1 : n),
     0,
   ),
 );

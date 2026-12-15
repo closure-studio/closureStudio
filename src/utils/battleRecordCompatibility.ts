@@ -2,7 +2,11 @@ import type { ApiGameChar } from "@/shared/types/api";
 import type { BattleRecordMember } from "@/shared/types/battleRecord";
 
 type Dimension = "精英" | "等级" | "潜能" | "技能" | "专精";
-export type MemberCheck = { member: BattleRecordMember } & (
+type UnknownReason = "形态" | "技能" | "技能等级" | "模组";
+export type MemberCheck = {
+  member: BattleRecordMember;
+  unknowns: UnknownReason[];
+} & (
   | { status: "ok" }
   | { status: "short"; dimensions: Dimension[] }
   | { status: "missing" }
@@ -14,6 +18,10 @@ export interface BattleRecordComparison {
   members: MemberCheck[];
 }
 
+export function isShortage({ status }: MemberCheck) {
+  return status === "short" || status === "missing";
+}
+
 export function compareBattleRecord(
   squad: BattleRecordMember[] | null,
   chars: ApiGameChar[] | null,
@@ -21,9 +29,11 @@ export function compareBattleRecord(
   if (!squad?.length) return { status: "unknown", members: [] };
   const roster = chars && new Map(chars.map((char) => [char.charId, char]));
   const members = squad.map<MemberCheck>((member) => {
-    if (!roster) return { member, status: "unknown" };
+    const unknowns: UnknownReason[] = [];
+    if (!member.skill_id) unknowns.push("技能");
+    if (!roster) return { member, status: "unknown", unknowns };
     const own = roster.get(member.char_id);
-    if (!own) return { member, status: "missing" };
+    if (!own) return { member, status: "missing", unknowns };
 
     const dimensions: Dimension[] = [];
     if (own.evolvePhase < member.evolve_phase) dimensions.push("精英");
@@ -37,19 +47,15 @@ export function compareBattleRecord(
       else if (skill.specializeLevel < member.skill_level - 7)
         dimensions.push("专精");
     }
-    if (dimensions.length) return { member, status: "short", dimensions };
     // 账号只提供当前形态的技能解锁和专精，不提供基础技能等级与模组。
-    if (
-      !sameForm ||
-      member.uniequip_id ||
-      (member.skill_id && member.skill_level <= 7)
-    )
-      return { member, status: "unknown" };
-    return { member, status: "ok" };
+    if (!sameForm) unknowns.push("形态");
+    if (member.skill_id && member.skill_level <= 7) unknowns.push("技能等级");
+    if (member.uniequip_id) unknowns.push("模组");
+    if (dimensions.length)
+      return { member, status: "short", dimensions, unknowns };
+    return { member, status: unknowns.length ? "unknown" : "ok", unknowns };
   });
-  const insufficient = members.some(
-    ({ status }) => status === "short" || status === "missing",
-  );
+  const insufficient = members.some(isShortage);
   return { status: insufficient ? "insufficient" : "unknown", members };
 }
 

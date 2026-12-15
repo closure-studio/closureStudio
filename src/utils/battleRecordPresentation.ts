@@ -2,13 +2,17 @@ import type { ApiGameChar } from "@/shared/types/api";
 import type { BattleRecord } from "@/shared/types/battleRecord";
 import { matchesRecordForm } from "./battleRecordCompatibility";
 
+type SuccessRate =
+  { kind: "new" } | { kind: "invalid" } | { kind: "rate"; value: number };
+
 export function battleRecordSuccessRate({
   success_count,
   total_count,
-}: BattleRecord["stats"]): number | null {
-  return total_count === 0
-    ? null
-    : Math.round((success_count / total_count) * 100);
+}: BattleRecord["stats"]): SuccessRate {
+  if (total_count === 0) return { kind: "new" };
+  if (success_count > total_count) return { kind: "invalid" };
+  const percent = Math.round((success_count / total_count) * 100);
+  return { kind: "rate", value: Math.max(0, Math.min(100, percent)) };
 }
 
 type Member = NonNullable<BattleRecord["squad"]>[number];

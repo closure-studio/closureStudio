@@ -26,7 +26,7 @@
           >
             {{
               record.source_replay_hash
-                ? "采用所得"
+                ? "使用所得"
                 : record.published_at !== null
                   ? "已公开"
                   : "未公开"

@@ -23,7 +23,7 @@
           :box-loading="boxLoading"
           :box-error="boxError"
           :stage-title="stageTitle"
-          @adopt="adoptionTarget = $event"
+          @adopt="requestAdoption"
           @recommend="recommendStage"
         />
         <BattleRecordTasks
@@ -59,7 +59,7 @@
           <AnnouncementCard
             title="📢 作业站试运营"
             :lines="[
-              '作业站开启测试试运营，欢迎分享和采用录像。',
+              '作业站开始测试试运营，欢迎分享和使用录像。',
               '试运营期间功能与数据可能调整，遇到问题请及时反馈。',
             ]"
           />
@@ -231,7 +231,7 @@
             :busy="busy"
             :can-adopt="canAdopt"
             :show-collection="showExtras"
-            @adopt="adoptionTarget = $event"
+            @adopt="requestAdoption"
             @collect="addToCollection"
           />
           <section v-else class="record-browse space-y-3" aria-label="录像列表">
@@ -247,7 +247,7 @@
               @edit="edit"
               @publication="requestPublication"
               @retry="reload"
-              @adopt="adoptionTarget = $event"
+              @adopt="requestAdoption"
               @collect="addToCollection"
             />
             <nav
@@ -362,7 +362,7 @@
         </li>
       </ol>
     </AdaptiveDialog>
-    <AdaptiveDialog v-model:open="resultOpen" title="采用结果">
+    <AdaptiveDialog v-model:open="resultOpen" :title="notice">
       <div class="space-y-4 overflow-y-auto p-4 text-center md:p-6">
         <Icon
           v-if="resultOpen"
@@ -370,7 +370,7 @@
           class="result-check mx-auto size-16 text-emerald-400"
           aria-hidden="true"
         />
-        <p role="status" class="break-all">{{ account }} · {{ notice }}</p>
+        <p role="status" class="break-all">{{ account }}</p>
         <div class="grid grid-cols-2 gap-2">
           <button class="btn btn-ghost min-h-11" @click="resultOpen = false">
             继续浏览
@@ -390,7 +390,7 @@
     <AdaptiveDialog
       v-if="adoptionTarget"
       v-model:open="adoptionOpen"
-      title="确认采用录像"
+      title="使用这份录像"
     >
       <div class="space-y-4 overflow-y-auto p-4 md:p-6">
         <header class="flex items-center gap-4">
@@ -411,9 +411,15 @@
           :comparison="adoptionComparison"
           :chars="chars"
         />
-        <p class="flex items-center gap-2 text-sm text-info">
-          <Icon icon="mdi-alert-outline" aria-hidden="true" />会替换第一编队
-        </p>
+        <ul class="flex flex-wrap gap-1.5">
+          <li
+            v-for="item in consequences"
+            :key="item.label"
+            class="badge badge-sm gap-1 border-0 bg-info/15 text-info"
+          >
+            <Icon :icon="item.icon" aria-hidden="true" />{{ item.label }}
+          </li>
+        </ul>
         <p
           v-if="actionError"
           role="alert"
@@ -433,7 +439,7 @@
           "
           @click="confirmAdoption"
         >
-          {{ busy ? "提交中…" : "开始使用" }}
+          {{ busy ? "提交中…" : "加入队列" }}
         </button>
       </div>
     </AdaptiveDialog>
@@ -484,6 +490,13 @@
         <p v-if="publication" class="break-all font-semibold">
           {{ stageTitle(publication.record.stage_id) }}
           {{ publication.record.metadata.name }}
+        </p>
+        <p v-if="publication" class="text-sm text-base-content/75">
+          {{
+            publication.published
+              ? "他人可见：昵称、头像、编队、名称和描述"
+              : "已有使用不受影响"
+          }}
         </p>
         <div class="flex justify-end gap-2">
           <button
@@ -622,6 +635,11 @@ const guide = [
   { icon: "mdi-robot-outline", label: "托管通关一次" },
   { icon: "mdi-refresh", label: "刷新我的录像" },
 ];
+const consequences = [
+  { icon: "mdi-star-three-points-outline", label: "需已三星" },
+  { icon: "mdi-account-switch-outline", label: "替换第一编队" },
+  { icon: "mdi-flask-outline", label: "消耗理智" },
+];
 const guideOpen = ref(false);
 const resultOpen = ref(false);
 watch([account, stage], () => {
@@ -667,19 +685,19 @@ const publication = ref<{ record: BattleRecord; published: boolean } | null>(
 const adoptionOpen = computed({
   get: () => !!adoptionTarget.value,
   set: (open) => {
-    if (!open && !busy.value) adoptionTarget.value = null;
+    if (!open) adoptionTarget.value = null;
   },
 });
 const publicationOpen = computed({
   get: () => !!publication.value,
   set: (open) => {
-    if (!open && !busy.value) publication.value = null;
+    if (!open) publication.value = null;
   },
 });
 const editorOpen = computed({
   get: () => !!editing.value,
   set: (open) => {
-    if (!open && !busy.value) editing.value = null;
+    if (!open) editing.value = null;
   },
 });
 const stageTitle = (id: string) => {
@@ -723,7 +741,10 @@ watch([section, account, canAdopt, category, stage, page], () => {
   actionError.value = "";
 });
 watch(notice, (message) => {
-  if (message && !adoptionTarget.value) setMsg(message, Type.Success);
+  if (!message) return;
+  if (!adoptionTarget.value) return setMsg(message, Type.Success);
+  adoptionTarget.value = null;
+  resultOpen.value = true;
 });
 watch(actionError, (message) => {
   if (message && !editing.value && !adoptionTarget.value)
@@ -783,7 +804,11 @@ async function confirmPublication() {
   publication.value = null;
   await setPublished(target.record, target.published);
 }
-async function confirmAdoption() {
+function requestAdoption(record: BattleRecord) {
+  actionError.value = "";
+  adoptionTarget.value = record;
+}
+function confirmAdoption() {
   const target = adoptionTarget.value;
   if (
     !target ||
@@ -792,11 +817,7 @@ async function confirmAdoption() {
     !gamesStore.gameList.some((game) => game.status.account === account.value)
   )
     return;
-  await adopt(target);
-  if (notice.value) {
-    adoptionTarget.value = null;
-    resultOpen.value = true;
-  }
+  return adopt(target);
 }
 async function loadAccounts() {
   accountsLoading.value = true;

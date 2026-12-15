@@ -63,7 +63,7 @@
         {{ collection.entries.length }} 份可查看；这不表示已执行或保证三星。
       </p>
       <label v-if="canAdopt" class="form-control w-full">
-        <span class="label-text mb-2">目标账号（逐份确认采用）</span>
+        <span class="label-text mb-2">目标账号（逐份确认使用）</span>
         <select
           :value="account"
           class="select w-full"
@@ -108,8 +108,8 @@
         <p v-if="!item.record" class="text-sm text-base-content/75">
           {{
             verified
-              ? "本轮未找到公开录像，可能已撤回；不能采用。"
-              : "尚未核验，不能采用。"
+              ? "本轮未找到公开录像，可能已撤回；不能使用。"
+              : "尚未核验，不能使用。"
           }}
         </p>
         <div class="flex flex-wrap gap-2">

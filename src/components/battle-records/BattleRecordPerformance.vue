@@ -3,15 +3,19 @@
     <div
       role="img"
       :aria-label="
-        rate === null ? '新录像，暂无使用记录' : '成功率 ' + rate + '%'
+        rate.kind === 'rate'
+          ? '成功率 ' + rate.value + '%'
+          : rate.kind === 'new'
+            ? '新录像，暂无使用记录'
+            : '成功率数据异常'
       "
       class="relative grid size-18 shrink-0 place-items-center rounded-full sm:size-21"
       :class="
-        rate === null
+        rate.kind !== 'rate'
           ? 'text-base-content/60'
-          : rate >= 80
+          : rate.value >= 80
             ? 'text-emerald-400'
-            : rate >= 50
+            : rate.value >= 50
               ? 'text-info'
               : 'text-red-400'
       "
@@ -26,18 +30,22 @@
       >
         <circle cx="40" cy="40" r="36" opacity=".15" />
         <circle
-          v-if="rate"
+          v-if="rate.kind === 'rate' && rate.value > 0"
           cx="40"
           cy="40"
           r="36"
           pathLength="100"
           stroke-linecap="round"
           stroke-dasharray="100"
-          :stroke-dashoffset="100 - rate * progress"
+          :stroke-dashoffset="100 - rate.value * progress"
         />
       </svg>
       <strong class="text-xl tracking-tight sm:text-2xl">{{
-        rate === null ? "新" : count(rate) + "%"
+        rate.kind === "rate"
+          ? count(rate.value) + "%"
+          : rate.kind === "new"
+            ? "新"
+            : "—"
       }}</strong>
     </div>
     <dl v-if="!ringOnly" class="grid min-w-0 flex-1 grid-cols-3 text-center">
@@ -88,8 +96,8 @@ const metrics = [
   {
     key: "adopter_count",
     icon: "mdi-account-multiple-outline",
-    label: "在用",
-    unit: "人",
+    label: "账号",
+    unit: "个",
   },
 ] as const;
 const rate = computed(() => battleRecordSuccessRate(props.stats));
