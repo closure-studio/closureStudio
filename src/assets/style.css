@@ -21,6 +21,9 @@ body {
 .menu :where(li) > :where(*:not(ul)) {
   @apply py-2;
 }
+.btn-ghost {
+  @apply hover:bg-base-content/10;
+}
 .btn-sm {
   min-height: 2.5rem;
   height: 2.5rem;
