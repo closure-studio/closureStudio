@@ -44,10 +44,8 @@
         v-for="record in orderedRows"
         :key="record.replay_hash"
         :record="record"
-        :stage-name="stageTitle(record.stage_id)"
-        :char-name="charTitle"
-        :comparison="compareBattleRecord(record.squad, null, charTitle)"
-        :has-box="false"
+        :comparison="compareBattleRecord(record.squad, null)"
+        :chars="null"
         :busy="false"
       >
         <template #actions>
@@ -103,10 +101,6 @@ import { useBattleRecords } from "@/composables/useBattleRecords";
 import { compareBattleRecord } from "@/utils/battleRecordCompatibility";
 import BattleRecordCard from "@/components/battle-records/BattleRecordCard.vue";
 
-defineProps<{
-  stageTitle: (id: string) => string;
-  charTitle: (id: string) => string;
-}>();
 defineEmits<{
   "browse-stage": [stage: string];
   collect: [record: BattleRecord];

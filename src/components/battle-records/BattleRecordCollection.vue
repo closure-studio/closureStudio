@@ -153,24 +153,12 @@
       <BattleRecordCard
         v-if="item.record"
         :record="item.record"
-        :stage-name="stageTitle(item.entry.stage_id)"
-        :char-name="charTitle"
-        :comparison="compareBattleRecord(item.record.squad, chars, charTitle)"
-        :has-box="!!chars"
+        :comparison="compareBattleRecord(item.record.squad, chars)"
         :chars="chars"
-        :busy="busy"
-      >
-        <template v-if="canAdopt" #actions>
-          <button
-            type="button"
-            class="btn btn-outline btn-info btn-sm min-h-11 whitespace-nowrap px-1 sm:px-2"
-            :disabled="!account || busy || boxLoading || !!boxError"
-            @click="$emit('adopt', item.record)"
-          >
-            采用此录像
-          </button>
-        </template>
-      </BattleRecordCard>
+        :busy="!account || busy || boxLoading || !!boxError"
+        :can-adopt="canAdopt"
+        @adopt="$emit('adopt', $event)"
+      />
     </article>
     <AdaptiveDialog
       :open="!!transfer"
@@ -264,7 +252,6 @@ const props = defineProps<{
   boxLoading: boolean;
   boxError: string;
   stageTitle: (id: string) => string;
-  charTitle: (id: string) => string;
 }>();
 const emit = defineEmits<{
   "update:collection": [value: BattleRecordCollection];

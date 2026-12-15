@@ -1,5 +1,15 @@
 import type { ApiGameChar } from "@/shared/types/api";
 import type { BattleRecord } from "@/shared/types/battleRecord";
+import { matchesRecordForm } from "./battleRecordCompatibility";
+
+export function battleRecordSuccessRate({
+  success_count,
+  total_count,
+}: BattleRecord["stats"]): number | null {
+  return total_count === 0
+    ? null
+    : Math.round((success_count / total_count) * 100);
+}
 
 type Member = NonNullable<BattleRecord["squad"]>[number];
 export type BattleRecordPageOrder = "latest" | "adopters" | "successes";
@@ -24,10 +34,7 @@ export function describeRecordSkill(
 ): string {
   if (!member.skill_id) return "技能信息待确认";
   const own = chars?.find((char) => char.charId === member.char_id);
-  const template =
-    member.tmpl_id === own?.charId && !own.currentTmpl ? "" : member.tmpl_id;
-  const skills =
-    own && template === (own.currentTmpl || "") ? own.skills : undefined;
+  const skills = own && matchesRecordForm(member, own) ? own.skills : undefined;
   const index =
     skills?.findIndex((skill) => skill.skillId === member.skill_id) ?? -1;
   const skill =
