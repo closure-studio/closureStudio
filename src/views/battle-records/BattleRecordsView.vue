@@ -97,6 +97,7 @@
                 class="btn btn-circle btn-ghost size-11"
                 aria-label="如何获取录像"
                 title="如何获取录像"
+                :disabled="busy"
                 @click="guideOpen = true"
               >
                 <Icon
@@ -420,6 +421,17 @@
             <Icon :icon="item.icon" aria-hidden="true" />{{ item.label }}
           </li>
         </ul>
+        <p
+          v-if="actionError"
+          role="alert"
+          class="flex items-center gap-2 break-all text-sm text-error"
+        >
+          <Icon
+            icon="mdi-alert-circle-outline"
+            class="shrink-0"
+            aria-hidden="true"
+          />{{ actionError }}
+        </p>
         <button
           type="button"
           class="btn btn-info min-h-11 w-full"
@@ -449,6 +461,14 @@
             :disabled="busy"
           />
         </label>
+        <p
+          v-if="actionError"
+          role="alert"
+          class="flex items-center gap-2 break-all text-sm text-error"
+        >
+          <Icon icon="mdi-alert-circle-outline" aria-hidden="true" />
+          {{ actionError }}
+        </p>
         <div class="flex justify-end gap-2">
           <button
             type="button"
@@ -727,8 +747,8 @@ watch(notice, (message) => {
   adoptionTarget.value = null;
   resultOpen.value = true;
 });
-watch(actionError, (message) => {
-  if (message) setMsg(message, Type.Error);
+watch([actionError, editing, adoptionTarget], ([message, editor, target]) => {
+  if (message && !editor && !target) setMsg(message, Type.Error);
 });
 function addToCollection(record: BattleRecord) {
   if (record.published_at === null) {
