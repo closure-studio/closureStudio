@@ -1,5 +1,9 @@
 <template>
-  <SideMenuLayout :items="menu" :active-key="route.path" @select="router.push($event)">
+  <SideMenuLayout
+    :items="menu"
+    :active-key="route.matched.at(-1)!.path"
+    @select="router.push($event)"
+  >
     <router-view />
   </SideMenuLayout>
 </template>

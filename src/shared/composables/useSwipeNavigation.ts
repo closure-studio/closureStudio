@@ -92,6 +92,13 @@ export const useSwipeNavigation = <TDirection extends SwipeDirection>({
 
   const onTouchStart = (event: TouchEvent) => {
     if (!isMobile(mediaQuery)) return;
+    if (
+      event.target instanceof Element &&
+      event.target.closest("dialog[open]")
+    ) {
+      resetTouchState();
+      return;
+    }
     const firstTouch = event.changedTouches[0];
     if (!firstTouch) return;
 

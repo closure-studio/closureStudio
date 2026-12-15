@@ -34,6 +34,7 @@
             :items="items"
             axis="x"
             swipe-text="左右滑动"
+            @select="emit('select', items[$event].key)"
           />
         </div>
         <div class="grid grid-cols-1">
@@ -64,7 +65,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ select: [key: Key] }>();
 const activeIndex = computed(() => props.items.findIndex((item) => item.key === props.activeKey));
-const transitionName = ref("slide-fade");
+const transitionName = ref("slide-left-fade");
 watch(activeIndex, (next, previous) => {
   transitionName.value = next > previous ? "slide-left-fade" : "slide-right-fade";
 });
@@ -80,8 +81,11 @@ useSwipeNavigation<HorizontalSwipeDirection>({
 </script>
 
 <style scoped>
-.slide-fade-enter-active,
-.slide-fade-leave-active,
+.menu :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
 .slide-left-fade-enter-active,
 .slide-left-fade-leave-active,
 .slide-right-fade-enter-active,
@@ -91,14 +95,12 @@ useSwipeNavigation<HorizontalSwipeDirection>({
     opacity 0.32s ease;
 }
 
-.slide-fade-enter-from,
 .slide-left-fade-enter-from,
 .slide-right-fade-leave-to {
   transform: translateX(2.5rem);
   opacity: 0;
 }
 
-.slide-fade-leave-to,
 .slide-left-fade-leave-to,
 .slide-right-fade-enter-from {
   transform: translateX(-2.5rem);
