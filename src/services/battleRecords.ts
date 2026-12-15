@@ -185,6 +185,8 @@ export class BattleRecordsApi {
       )
     )
       return false;
+    const unconfirmed =
+      "请求结果未确认，请先核对作战队列或日志，不要直接重复使用";
     let response: RequestResult<void>;
     try {
       // The API replaces the full queue; read it at confirmation time, not from the page cache.
@@ -194,16 +196,11 @@ export class BattleRecordsApi {
           { stage_id: stage, mode: "ADOPT", replay_hash: replayHash },
         ],
       });
-    } catch {
-      throw new Error(
-        "请求结果未确认，请先核对作战队列或日志，不要直接重复采用",
-      );
+    } catch (cause) {
+      throw new Error(unconfirmed, { cause });
     }
     if (response?.code === 0) dataOf(response);
-    if (response?.code !== 1)
-      throw new Error(
-        "请求结果未确认，请先核对作战队列或日志，不要直接重复采用",
-      );
+    if (response?.code !== 1) throw new Error(unconfirmed);
     return true;
   }
 

@@ -1,6 +1,5 @@
 <template>
   <div class="min-h-screen flex flex-col gap-1 lg:gap-6 p-1 lg:p-6 touch-pan-y">
-    <!-- 游戏选择器：桌面端保留按钮设计，移动端改为滑动切换 -->
     <div class="hidden md:block">
       <GameSelector :account="account" :game-list="gamesStore.gameList" />
     </div>
@@ -12,6 +11,7 @@
         :items="gameSelectorItems"
         axis="x"
         swipe-text="左右滑动切换游戏"
+        @select="selectGame"
       />
     </div>
 
@@ -194,8 +194,7 @@ const operatorDevelopmentTasks = computed(
     [],
 );
 
-const navigateBySwipe = (direction: "left" | "right") => {
-  const nextIndex = direction === "left" ? currentGameIndex.value + 1 : currentGameIndex.value - 1;
+const selectGame = (nextIndex: number) => {
   const nextGame = gamesStore.gameList[nextIndex];
   if (!nextGame || nextGame.status.account === account.value) return;
 
@@ -207,7 +206,9 @@ const navigateBySwipe = (direction: "left" | "right") => {
 
 useSwipeNavigation({
   axis: "x",
-  onSwipe: navigateBySwipe,
+  onSwipe(direction: "left" | "right") {
+    selectGame(currentGameIndex.value + (direction === "left" ? 1 : -1));
+  },
 });
 
 // 获取游戏详情

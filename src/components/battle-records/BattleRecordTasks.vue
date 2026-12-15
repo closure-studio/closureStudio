@@ -32,7 +32,7 @@
       </p>
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-sm text-base-content/75">
-          查看托管账号待执行的录像采用和循环作战任务。顺序与托管设置一致，任务消失不代表执行成功。
+          查看托管账号将要使用的录像和循环作战任务。顺序与托管设置一致，任务消失不代表执行成功。
         </p>
         <button
           class="btn btn-outline btn-info min-h-11"
@@ -73,7 +73,7 @@
               <p class="mt-1 text-sm text-base-content/75">
                 {{
                   task.mode === "ADOPT"
-                    ? "采用录像 · 队列中"
+                    ? "使用录像 · 队列中"
                     : "循环作战 · 队列中"
                 }}
               </p>
@@ -111,7 +111,7 @@
         </button>
       </div>
       <p class="text-xs text-base-content/75">
-        请结合官方客户端核对。日志不等于逐次采用结果，不会据此自动重试或换源。
+        请结合官方客户端核对。日志不代表每次使用的结果，不会据此自动重试或换源。
       </p>
       <p v-if="logsError" role="alert" class="text-sm text-warning">
         {{ logsError }}

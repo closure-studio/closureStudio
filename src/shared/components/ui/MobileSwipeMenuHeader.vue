@@ -2,18 +2,20 @@
   <div class="mobile-swipe-menu-header">
     <div class="mobile-swipe-menu-title-row">
       <div class="mobile-swipe-menu-dots">
-        <span
+        <button
           v-for="(item, index) in items"
           :key="itemKey(item, index)"
           class="mobile-swipe-menu-dot"
-          :class="
-            index === activeIndex ? 'mobile-swipe-menu-dot-active' : 'mobile-swipe-menu-dot-idle'
-          "
+          type="button"
+          :aria-label="item.name"
+          :aria-current="index === activeIndex ? 'true' : undefined"
+          :disabled="item.disabled"
+          @click="emit('select', index)"
         >
           <span v-if="index === activeIndex" class="mobile-swipe-menu-title">
             {{ activeTitle }}
           </span>
-        </span>
+        </button>
       </div>
     </div>
     <div class="mobile-swipe-menu-hint" :class="hintClass">{{ swipeText }}</div>
@@ -51,7 +53,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.65rem;
+  flex-wrap: wrap;
   min-width: 0;
   max-width: 100%;
 }
@@ -61,22 +63,24 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease,
-    width 0.3s ease;
+  min-width: 44px;
+  min-height: 44px;
 }
 
-.mobile-swipe-menu-dot-active {
-  min-width: 0;
+.mobile-swipe-menu-dot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+
+.mobile-swipe-menu-dot[aria-current] {
   max-width: min(70vw, 16rem);
   padding: 0 0.3rem 0.3rem;
 }
 
-.mobile-swipe-menu-dot-active::after {
+.mobile-swipe-menu-dot[aria-current]::after {
   position: absolute;
   right: 0.3rem;
-  bottom: 0;
+  bottom: calc(50% - 0.7rem);
   left: 0.3rem;
   height: 0.13rem;
   border-radius: 9999px;
@@ -87,25 +91,14 @@
   animation: activeUnderlineIn 0.54s cubic-bezier(0.18, 1.45, 0.28, 1) both;
 }
 
-.mobile-swipe-menu-dot-active .mobile-swipe-menu-title {
-  color: color-mix(in oklab, var(--color-base-content) 92%, var(--color-info) 8%);
-}
-
-.mobile-swipe-menu-dot-idle {
+.mobile-swipe-menu-dot:not([aria-current])::after {
+  content: "";
   width: 0.42rem;
   height: 0.42rem;
   border-radius: 9999px;
   background: color-mix(in oklab, var(--color-base-content) 44%, var(--color-base-300) 56%);
   box-shadow: 0 0 0.2rem color-mix(in oklab, var(--color-base-content) 9%, transparent);
   opacity: 0.68;
-}
-
-.mobile-swipe-menu-dot-idle:first-child {
-  transform: translateX(-0.05rem);
-}
-
-.mobile-swipe-menu-dot-idle:last-child {
-  transform: translateX(0.05rem);
 }
 
 .mobile-swipe-menu-hint {
@@ -184,6 +177,7 @@ interface SwipeMenuItem {
   key?: string | number;
   to?: string;
   name?: string;
+  disabled?: boolean;
 }
 
 interface Props {
@@ -195,6 +189,7 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+const emit = defineEmits<{ select: [index: number] }>();
 
 const hintClass = computed(() =>
   props.axis === SWIPE_AXIS.X ? "mobile-swipe-menu-hint-x" : "mobile-swipe-menu-hint-y"
