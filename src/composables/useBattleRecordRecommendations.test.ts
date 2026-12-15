@@ -75,7 +75,7 @@ test("切换账号后迟到的旧响应不能覆盖新列表或恢复旧比对",
     list: () =>
       account.value === "first" ? pending : Promise.resolve([available]),
   };
-  const { rows, comparison, cancel } = scope.run(() =>
+  const { rows, comparison, loading } = scope.run(() =>
     useBattleRecordRecommendations(
       api,
       account,
@@ -84,7 +84,7 @@ test("切换账号后迟到的旧响应不能覆盖新列表或恢复旧比对",
     ),
   )!;
   try {
-    cancel();
+    expect(loading.value).toBe(true);
     account.value = "second";
     await nextTick();
     expect(rows.value).toEqual([available]);

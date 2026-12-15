@@ -51,8 +51,9 @@ test("从打开的对话框内部起滑不导航，页面左滑正常导航", as
     );
   }
   try {
-    touch("touchstart", new TouchTarget(dialog), 180);
-    touch("touchend", page, 20);
+    const child = new TouchTarget(dialog);
+    touch("touchstart", child, 180);
+    touch("touchend", child, 20);
     expect(onSwipe).not.toHaveBeenCalled();
     touch("touchstart", page, 180);
     touch("touchend", page, 20);
