@@ -9,8 +9,8 @@ export function battleRecordSuccessRate({
   success_count,
   total_count,
 }: BattleRecord["stats"]): SuccessRate {
-  if (total_count === 0) return { kind: "new" };
   if (success_count > total_count) return { kind: "invalid" };
+  if (total_count === 0) return { kind: "new" };
   const percent = Math.round((success_count / total_count) * 100);
   return { kind: "rate", value: Math.max(0, Math.min(100, percent)) };
 }

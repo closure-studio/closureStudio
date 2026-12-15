@@ -4,20 +4,11 @@
       v-if="chars !== null"
       role="img"
       class="flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-xs font-bold tabular-nums"
-      :class="
-        shortages
-          ? 'bg-amber-400/15 text-amber-400'
-          : 'bg-emerald-400/15 text-emerald-400'
-      "
-      :aria-label="
-        shortages ? '练度不足或未拥有 ' + shortages + ' 人' : '练度够'
-      "
+      :class="pill.color"
+      :aria-label="pill.ariaLabel ?? pill.label"
     >
-      <Icon
-        :icon="shortages ? 'mdi-alert-circle-outline' : 'mdi-check'"
-        aria-hidden="true"
-      />
-      {{ shortages ? "缺 " + shortages + " 人" : "练度够" }}
+      <Icon :icon="pill.icon" aria-hidden="true" />
+      {{ pill.label }}
     </span>
     <ul
       class="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain p-1"
@@ -50,10 +41,26 @@ const props = defineProps<{
   comparison: BattleRecordComparison;
   chars: ApiGameChar[] | null;
 }>();
-const shortages = computed(() =>
-  props.comparison.members.reduce(
-    (n, check) => (isShortage(check) ? n + 1 : n),
-    0,
-  ),
-);
+const pill = computed(() => {
+  let shortages = 0;
+  let unknown = false;
+  for (const check of props.comparison.members) {
+    if (isShortage(check)) shortages++;
+    else if (check.status === "unknown") unknown = true;
+  }
+  if (shortages)
+    return {
+      label: `缺 ${shortages} 人`,
+      ariaLabel: `练度不足或未拥有 ${shortages} 人`,
+      icon: "mdi-alert-circle-outline",
+      color: "bg-amber-400/15 text-amber-400",
+    };
+  return {
+    label: unknown ? "未见不足" : "练度够",
+    icon: "mdi-check",
+    color: unknown
+      ? "bg-emerald-400/10 text-emerald-400/75"
+      : "bg-emerald-400/15 text-emerald-400",
+  };
+});
 </script>

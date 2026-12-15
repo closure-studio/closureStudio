@@ -185,6 +185,15 @@
     </div>
   </AdaptiveDialog>
 </template>
+<script lang="ts">
+const star = [
+  "M7 50H85L97 59H20Z",
+  "M3 55L54 18H70L19 55Z",
+  "M80 4L55 79L49 65L67 14Z",
+  "M48 95L25 23L37 32L54 80Z",
+  "M19 3L70 40L75 55L25 18Z",
+] as const;
+</script>
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
@@ -243,13 +252,6 @@ watch(open, (value) => {
     preview.value = equipped.value?.code === "" ? "" : member.value.uniequip_id;
 });
 const failed = ref(new Set<string>());
-const star = [
-  "M7 50H85L97 59H20Z",
-  "M3 55L54 18H70L19 55Z",
-  "M80 4L55 79L49 65L67 14Z",
-  "M48 95L25 23L37 32L54 80Z",
-  "M19 3L70 40L75 55L25 18Z",
-];
 const potential = computed(() => member.value.potential_rank + 1);
 const entry = computed(
   () => entries[member.value.tmpl_id || member.value.char_id],

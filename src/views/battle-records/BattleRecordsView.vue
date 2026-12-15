@@ -420,17 +420,6 @@
             <Icon :icon="item.icon" aria-hidden="true" />{{ item.label }}
           </li>
         </ul>
-        <p
-          v-if="actionError"
-          role="alert"
-          class="flex items-center gap-2 break-all text-sm text-error"
-        >
-          <Icon
-            icon="mdi-alert-circle-outline"
-            class="shrink-0"
-            aria-hidden="true"
-          />{{ actionError }}
-        </p>
         <button
           type="button"
           class="btn btn-info min-h-11 w-full"
@@ -460,14 +449,6 @@
             :disabled="busy"
           />
         </label>
-        <p
-          v-if="actionError"
-          role="alert"
-          class="flex items-center gap-2 break-all text-sm text-error"
-        >
-          <Icon icon="mdi-alert-circle-outline" aria-hidden="true" />
-          {{ actionError }}
-        </p>
         <div class="flex justify-end gap-2">
           <button
             type="button"
@@ -747,8 +728,7 @@ watch(notice, (message) => {
   resultOpen.value = true;
 });
 watch(actionError, (message) => {
-  if (message && !editing.value && !adoptionTarget.value)
-    setMsg(message, Type.Error);
+  if (message) setMsg(message, Type.Error);
 });
 function addToCollection(record: BattleRecord) {
   if (record.published_at === null) {
