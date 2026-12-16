@@ -1,19 +1,5 @@
 import type { ApiGameChar } from "@/shared/types/api";
 import type { BattleRecord } from "@/shared/types/battleRecord";
-import { matchesRecordForm } from "./battleRecordCompatibility";
-
-type SuccessRate =
-  { kind: "new" } | { kind: "invalid" } | { kind: "rate"; value: number };
-
-export function battleRecordSuccessRate({
-  success_count,
-  total_count,
-}: BattleRecord["stats"]): SuccessRate {
-  if (success_count > total_count) return { kind: "invalid" };
-  if (total_count === 0) return { kind: "new" };
-  const percent = Math.round((success_count / total_count) * 100);
-  return { kind: "rate", value: Math.max(0, Math.min(100, percent)) };
-}
 
 type Member = NonNullable<BattleRecord["squad"]>[number];
 export type BattleRecordPageOrder = "latest" | "adopters" | "successes";
@@ -38,7 +24,10 @@ export function describeRecordSkill(
 ): string {
   if (!member.skill_id) return "技能信息待确认";
   const own = chars?.find((char) => char.charId === member.char_id);
-  const skills = own && matchesRecordForm(member, own) ? own.skills : undefined;
+  const template =
+    member.tmpl_id === own?.charId && !own.currentTmpl ? "" : member.tmpl_id;
+  const skills =
+    own && template === (own.currentTmpl || "") ? own.skills : undefined;
   const index =
     skills?.findIndex((skill) => skill.skillId === member.skill_id) ?? -1;
   const skill =
