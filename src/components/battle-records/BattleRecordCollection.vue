@@ -63,7 +63,7 @@
         {{ collection.entries.length }} 份可查看；这不表示已执行或保证三星。
       </p>
       <label v-if="canAdopt" class="form-control w-full">
-        <span class="label-text mb-2">目标账号（逐份确认使用）</span>
+        <span class="label-text mb-2">目标账号（逐份确认采用）</span>
         <select
           :value="account"
           class="select w-full"
@@ -108,8 +108,8 @@
         <p v-if="!item.record" class="text-sm text-base-content/75">
           {{
             verified
-              ? "本轮未找到公开录像，可能已撤回；不能使用。"
-              : "尚未核验，不能使用。"
+              ? "本轮未找到公开录像，可能已撤回；不能采用。"
+              : "尚未核验，不能采用。"
           }}
         </p>
         <div class="flex flex-wrap gap-2">
@@ -153,12 +153,24 @@
       <BattleRecordCard
         v-if="item.record"
         :record="item.record"
-        :comparison="compareBattleRecord(item.record.squad, chars)"
+        :stage-name="stageTitle(item.entry.stage_id)"
+        :char-name="charTitle"
+        :comparison="compareBattleRecord(item.record.squad, chars, charTitle)"
+        :has-box="!!chars"
         :chars="chars"
-        :busy="!account || busy || boxLoading || !!boxError"
-        :can-adopt="canAdopt"
-        @adopt="$emit('adopt', $event)"
-      />
+        :busy="busy"
+      >
+        <template v-if="canAdopt" #actions>
+          <button
+            type="button"
+            class="btn btn-outline btn-info btn-sm min-h-11 whitespace-nowrap px-1 sm:px-2"
+            :disabled="!account || busy || boxLoading || !!boxError"
+            @click="$emit('adopt', item.record)"
+          >
+            采用此录像
+          </button>
+        </template>
+      </BattleRecordCard>
     </article>
     <AdaptiveDialog
       :open="!!transfer"
@@ -252,6 +264,7 @@ const props = defineProps<{
   boxLoading: boolean;
   boxError: string;
   stageTitle: (id: string) => string;
+  charTitle: (id: string) => string;
 }>();
 const emit = defineEmits<{
   "update:collection": [value: BattleRecordCollection];

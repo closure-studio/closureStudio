@@ -166,7 +166,7 @@ export function useBattleRecords(
   async function setPublished(record: BattleRecord, published: boolean) {
     if (!("account" in record)) return;
     if (published && record.source_replay_hash !== null) {
-      actionError.value = "只能公开自己的原始录像";
+      actionError.value = "只有原始录像可以发布";
       return;
     }
     await mutate(
@@ -174,13 +174,13 @@ export function useBattleRecords(
         published
           ? api.publish(record.replay_hash)
           : api.unpublish(record.replay_hash),
-      published ? "录像已公开" : "已取消公开",
+      published ? "录像已发布" : "录像已撤回；原录像和已有采用不受影响",
     );
   }
 
   async function adopt(record: BattleRecord) {
     if (!account.value) {
-      actionError.value = "请先选择账号";
+      actionError.value = "请先选择自有托管账号";
       return;
     }
     let appended = false;
@@ -192,7 +192,10 @@ export function useBattleRecords(
           record.stage_id,
         );
       },
-      () => (appended ? "已加入作战队列" : "录像已在队列中"),
+      () =>
+        appended
+          ? "已加入作战队列，尚未确认游戏执行结果"
+          : "该录像已在作战队列中，本次未重复添加；不代表执行成功",
     );
   }
 
