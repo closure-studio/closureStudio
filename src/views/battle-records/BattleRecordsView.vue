@@ -60,7 +60,6 @@
         </section>
         <template v-else-if="section === 'browse'">
           <AnnouncementCard
-            title="📢 作业站试运营"
             :lines="[
               '作业站开启测试试运营，欢迎分享和采用录像。',
               '试运营期间功能与数据可能调整，遇到问题请及时反馈。',
