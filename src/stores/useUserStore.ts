@@ -3,6 +3,7 @@ import { defineStore } from "pinia";
 import type { ApiUserInfo } from "@/shared/types/api";
 import apiClient from "@/services/apiClient";
 import authClient from "@/services/authClient";
+import { API_RESPONSE_CODE } from "@/constants/api";
 import { Permission } from "@/constants/auth";
 import { hasPermission } from "@/utils/permission";
 import { decodeJwtPayload } from "@/utils/jwt";
@@ -37,12 +38,27 @@ export const useUserStore = defineStore("user", () => {
   const isAdmin = computed(() => hasPermission(user.value.Info.permission, Permission.SuperAdmin));
 
   function login(tokenValue: string) {
+    const info = decodeJwtPayload<ApiUserInfo>(tokenValue);
     user.value.isLogin = true;
     user.value.Token = tokenValue;
-    user.value.Info = decodeJwtPayload<ApiUserInfo>(tokenValue);
+    user.value.Info = info;
 
     apiClient.setJWT(tokenValue);
     authClient.setJWT(tokenValue);
+  }
+
+  // 权限和槽位写在 token 里，刷新后才能拿到最新值；失败时继续使用旧 token。
+  async function refreshToken() {
+    const oldToken = user.value.Token;
+    try {
+      const response = await authClient.refresh();
+      // 等待期间可能已退出或切换账号，不能覆盖。
+      if (response.code === API_RESPONSE_CODE.SUCCESS && user.value.Token === oldToken) {
+        login(response.data.token);
+      }
+    } catch (error) {
+      console.error("Error during refreshToken:", error);
+    }
   }
 
   function logout() {
@@ -56,6 +72,7 @@ export const useUserStore = defineStore("user", () => {
     info,
     isAdmin,
     login,
+    refreshToken,
     logout,
   };
 });

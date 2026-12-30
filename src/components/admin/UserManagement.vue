@@ -107,6 +107,7 @@ const userFields = computed(() => {
     { label: "邮箱", value: selectedUser.value.UserEmail },
     { label: "QQ", value: displaySensitiveValue(selectedUser.value.QQ) },
     { label: "手机号", value: displaySensitiveValue(selectedUser.value.Phone) },
+    { label: "托管槽位", value: String(selectedUser.value.Slot) },
     { label: "权限值", value: String(draftPermission.value) },
     { label: "创建时间", value: formatTime(selectedUser.value.CreatedTs, "yyyy-MM-dd HH:mm") },
     { label: "更新时间", value: formatTime(selectedUser.value.UpdateTs, "yyyy-MM-dd HH:mm") },

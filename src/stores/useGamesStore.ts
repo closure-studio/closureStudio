@@ -12,12 +12,12 @@ import { createCaptchaCoordinator } from "@/services/captcha/coordinator";
 import { CaptchaError } from "@/services/captcha/sdkLifecycle";
 import { setMsg } from "@/utils/toast";
 import { API_RESPONSE_CODE } from "@/constants/api";
-import { MAX_GAME_SLOTS } from "@/constants/game";
 import { Type } from "@/constants/ui";
 import { STORAGE_KEYS } from "@/constants/app";
 import showDialog from "@/shared/components/dialog/dialog";
 import NewSSRNotice from "@/components/dashboard/dialogs/NewSSRNotice.vue";
 import { useUserStore } from "@/stores/useUserStore";
+import { canAccessSystemAdmin } from "@/utils/permission";
 
 const intervalTime = 5000;
 
@@ -32,6 +32,7 @@ const initialConfig = (): ApiSystemConfig => ({
 });
 
 export const useGamesStore = defineStore("games", () => {
+  const userStore = useUserStore();
   const config = ref<ApiSystemConfig>(initialConfig());
   const gameList = ref<ApiGameGame[]>([]);
   const globalSSR = ref<ApiGameSSR[]>([]);
@@ -59,7 +60,11 @@ export const useGamesStore = defineStore("games", () => {
   });
 
   const occupiedSlotCount = computed(() => gameList.value.length);
-  const canCreateGame = computed(() => occupiedSlotCount.value < MAX_GAME_SLOTS);
+  // 与后端一致：管理员和社区协助者不限数量，旧 token 没有 slot 时按 0 处理。
+  const maxGameSlots = computed(() =>
+    canAccessSystemAdmin(userStore.info.permission) ? Infinity : userStore.info.slot ?? 0
+  );
+  const canCreateGame = computed(() => occupiedSlotCount.value < maxGameSlots.value);
 
   const findGame = (gameAccount: string) => {
     return gameList.value.find((game) => game.status.account === gameAccount);
@@ -250,6 +255,7 @@ export const useGamesStore = defineStore("games", () => {
     isLoadingGameList,
     firstGame,
     occupiedSlotCount,
+    maxGameSlots,
     canCreateGame,
     findGame,
     updateGameList,

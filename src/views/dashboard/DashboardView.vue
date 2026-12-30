@@ -12,7 +12,7 @@
       </AnnouncementCard>
       <IndexStatus />
       <div class="text-2xl font-bold">
-        我的托管（{{ userGameList.length }} 已用 / {{ MAX_GAME_SLOTS }} 槽位）
+        我的托管（{{ userGameList.length }} 已用 / {{ maxGameSlots === Infinity ? "不限" : maxGameSlots }} 槽位）
       </div>
       <div v-if="isGameListIniting" class="h-72 flex justify-center w-full">
         <span class="loading loading-ring loading-lg"></span>
@@ -40,7 +40,6 @@
 import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import type { ApiSystemConfig, GameAccountForm } from "@/shared/types/api";
-import { MAX_GAME_SLOTS } from "@/constants/game";
 import IndexStatus from "@/components/dashboard/VersionStatus.vue";
 import GameList from "@/components/dashboard/GameList.vue";
 import AnnouncementCard from "@/shared/components/ui/AnnouncementCard.vue";
@@ -49,6 +48,7 @@ import YouMayKnow from "@/components/dashboard/dialogs/YouMayKnow.vue";
 import { useLoading } from "@/shared/composables/useLoading";
 import { useCaptcha } from "@/services/captchaActions";
 import { useGamesStore } from "@/stores/useGamesStore";
+import { useUserStore } from "@/stores/useUserStore";
 import { useGameActions } from "@/components/dashboard/composables/useGameActions";
 import showDialog from "@/shared/components/dialog/dialog";
 import apiClient from "@/services/apiClient";
@@ -62,6 +62,7 @@ const { isLoading } = useLoading();
 const captcha = useCaptcha();
 
 const userGameList = computed(() => gamesStore.gameList);
+const maxGameSlots = computed(() => gamesStore.maxGameSlots);
 const canCreateGame = computed(() => gamesStore.canCreateGame);
 const isGameListIniting = computed(() => gamesStore.isGameListIniting);
 
@@ -82,6 +83,7 @@ const {
 });
 
 onMounted(async () => {
+  void useUserStore().refreshToken();
   gamesStore.initializeGameListServerConnection();
   const response = await apiClient.fetchSystemConfig();
   config.value = response.data;
