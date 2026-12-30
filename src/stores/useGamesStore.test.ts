@@ -30,13 +30,14 @@ jest.mock("@/components/dashboard/dialogs/NewSSRNotice.vue", () => ({
 
 jest.mock("@/stores/useUserStore", () => ({
   __esModule: true,
-  useUserStore: jest.fn(() => ({ token: "test-token" })),
+  useUserStore: jest.fn(() => ({ token: "test-token", info: { permission: 0, slot: 1 } })),
 }));
 
 import { createPinia, setActivePinia } from "pinia";
 import type { ApiGameGame } from "@/shared/types/api";
-import { MAX_GAME_SLOTS } from "@/constants/game";
+import { Permission } from "@/constants/auth";
 import { useGamesStore } from "./useGamesStore";
+import { useUserStore } from "@/stores/useUserStore";
 import apiClient from "@/services/apiClient";
 
 function createGame(account: string): ApiGameGame {
@@ -86,19 +87,23 @@ describe("useGamesStore Arkhost capacity", () => {
     expect(apiClient.doUpdateGameConf).not.toHaveBeenCalled();
   });
 
-  test("uses Arkhost game count as occupied slots and keeps games above capacity", () => {
+  test.each([
+    ["缺少 slot", undefined, 0, 0, false],
+    ["slot 为 1 且未占用", 1, 0, 0, true],
+    ["slot 为 1 且已占满", 1, 0, 1, false],
+    ["扩容到 5 后未占满", 5, 0, 4, true],
+    ["扩容到 5 后已占满", 5, 0, 5, false],
+    ["已有托管超过 slot", 1, 0, 3, false],
+    ["管理员不限数量", 0, Permission.SuperAdmin, 5, true],
+    ["社区协助者不限数量", 0, Permission.CommunityHelper, 5, true],
+  ])("%s", (_name, slot, permission, count, allowed) => {
+    jest.mocked(useUserStore).mockReturnValueOnce({
+      info: { permission, slot },
+    } as unknown as ReturnType<typeof useUserStore>);
     const store = useGamesStore();
-    const games = Array.from({ length: MAX_GAME_SLOTS + 1 }, (_, index) =>
-      createGame(`G${index}`)
-    );
+    store.updateGameList(Array.from({ length: count }, (_, index) => createGame(`G${index}`)));
 
-    store.updateGameList(games.slice(0, MAX_GAME_SLOTS - 1));
-    expect(store.occupiedSlotCount).toBe(MAX_GAME_SLOTS - 1);
-    expect(store.canCreateGame).toBe(true);
-
-    store.updateGameList(games);
-    expect(store.occupiedSlotCount).toBe(MAX_GAME_SLOTS + 1);
-    expect(store.canCreateGame).toBe(false);
-    expect(store.gameList).toHaveLength(MAX_GAME_SLOTS + 1);
+    expect(store.canCreateGame).toBe(allowed);
+    expect(store.gameList).toHaveLength(count);
   });
 });

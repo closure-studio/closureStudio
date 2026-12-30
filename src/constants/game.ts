@@ -20,8 +20,6 @@ export const GAME_PLATFORM_LABEL = {
   [GAME_PLATFORM_CODE.BILIBILI]: "B服",
 } as const;
 
-export const MAX_GAME_SLOTS = 3;
-
 export const ACCELERATE_SLOTS = [
   // 按游戏布局从上到下排列：B1 顶层、B2 中层、B3 底层。
   { id: "slot_24", label: "顶层左" },
